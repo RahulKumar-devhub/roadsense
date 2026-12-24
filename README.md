@@ -8,6 +8,10 @@ benchmarked 8 algorithms on the RoadSens-4M research dataset
 (239,438 records, 100 Hz accelerometer + gyroscope). Random Forest performed
 best: **74.0% accuracy, 73.48% macro-F1**.
 
+## Screenshot
+
+![RoadSense](docs/home.png)
+
 ## Live demo
 
 - Frontend: https://rahulkumar-devhub.github.io/roadsense/
