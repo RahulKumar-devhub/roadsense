@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoadSense — ML Road Surface Detection</title>
+<meta name="description" content="RoadSense detects normal road, speed breakers and potholes from smartphone inertial sensors using machine learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--amber:#f59e0b;--red:#ef4444;--green:#16a34a;--blue:#2563eb}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f6f8fb}
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1180px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(145deg,#f59e0b,#ea580c);display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;box-shadow:0 8px 20px rgba(234,88,12,.35)}
+.brand{font-weight:900;font-size:21px;letter-spacing:-.02em}.brand span{color:#ea580c}
+.tag{font-size:12px;color:var(--muted);font-weight:600}
+.nav-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.pill{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.pill.off{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.hero{max-width:1180px;margin:auto;padding:34px 20px 8px}
+h1{font-size:clamp(30px,4.6vw,52px);line-height:1.05;letter-spacing:-.03em;font-weight:900;max-width:760px}
+h1 em{font-style:normal;color:#ea580c}
+.sub{color:var(--muted);font-size:17px;line-height:1.6;max-width:720px;margin-top:14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 18px;min-width:140px}
+.stat b{font-size:21px;display:block}.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.stage-wrap{max-width:1180px;margin:24px auto 0;padding:0 20px}
+.stage{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.22);border:1px solid #cbd5e1;background:#bae6fd}
+canvas#scene{display:block;width:100%;height:auto}
+.hud{position:absolute;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap}
+.hud div{background:rgba(15,23,42,.72);color:#fff;border-radius:10px;padding:8px 12px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
+.hud b{color:#fbbf24}
+.alert{position:absolute;top:14px;right:14px;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;color:#fff;background:var(--green);box-shadow:0 10px 24px rgba(0,0,0,.25);transition:.25s}
+.alert.bump{background:var(--amber)}.alert.pothole{background:var(--red)}
+.grid{max-width:1180px;margin:22px auto;padding:0 20px;display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
+.card h2{font-size:17px;font-weight:800;margin-bottom:4px}
+.card p{font-size:13.5px;color:var(--muted);line-height:1.55}
+canvas#scope{width:100%;height:170px;display:block;margin-top:12px;background:#0b1220;border-radius:12px}
+.legend{display:flex;gap:16px;font-size:12px;font-weight:700;margin-top:9px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{font-family:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;transition:.15s;color:#fff}
+button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:active{transform:none}
+.b-normal{background:var(--green)}.b-bump{background:var(--amber);color:#451a03}.b-pot{background:var(--red)}
+.b-ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+label.slider{display:block;margin-top:18px;font-size:13px;font-weight:700;color:var(--muted)}
+input[type=range]{width:100%;accent-color:#ea580c;margin-top:7px}
+.result-big{font-size:30px;font-weight:900;letter-spacing:-.02em;margin:10px 0 2px}
+.conf{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--muted);font-size:13px}
+.bar-row{display:grid;grid-template-columns:105px 1fr 52px;gap:10px;align-items:center;margin-top:12px;font-size:13px;font-weight:700}
+.track{height:10px;background:#eef2f7;border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px;transition:width .5s ease;width:0}
+.upload{border:2px dashed #cbd5e1;border-radius:14px;padding:20px;text-align:center;margin-top:14px;cursor:pointer;transition:.15s}
+.upload:hover{border-color:#ea580c;background:#fff7ed}
+.upload b{display:block;font-size:15px}.upload span{font-size:12.5px;color:var(--muted)}
+#csvOut{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#0b1220;color:#a5f3fc;border-radius:12px;padding:14px;margin-top:14px;white-space:pre-wrap;display:none;line-height:1.6}
+.how{max-width:1180px;margin:6px auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.how{grid-template-columns:1fr}}
+.step-num{width:34px;height:34px;border-radius:10px;background:#fff7ed;color:#ea580c;font-weight:900;display:grid;place-items:center;margin-bottom:10px}
+.note{max-width:1180px;margin:0 auto 46px;padding:0 20px;font-size:12.5px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<nav><div class="nav-in">
+  <div class="logo">R</div>
+  <div><div class="brand">Road<span>Sense</span></div><div class="tag">Smartphone sensors · Machine learning · Safer roads</div></div>
+  <div class="nav-right"><span class="pill off" id="apiPill">● Checking backend…</span></div>
+</div></nav>
+
+<header class="hero">
+  <h1>The road talks. <em>RoadSense listens.</em></h1>
+  <p class="sub">A phone mounted in a car feels every bump and pothole through its accelerometer and gyroscope. RoadSense turns that vibration into a prediction — <b>Normal Road</b>, <b>Speed Breaker</b> or <b>Pothole</b> — using a Random Forest model, the best performer in the academic study behind this project.</p>
+  <div class="stats">
+    <div class="stat"><b>100 Hz</b><span>Sensor sampling</span></div>
+    <div class="stat"><b>46</b><span>Features per window</span></div>
+    <div class="stat"><b>74.0%</b><span>Random Forest accuracy*</span></div>
+    <div class="stat"><b>2,39,438</b><span>RoadSens-4M records*</span></div>
+  </div>
+</header>
+
+<section class="stage-wrap">
+  <div class="stage">
+    <canvas id="scene" width="1140" height="430"></canvas>
+    <div class="hud"><div>SPEED <b id="hudSpeed">42</b> km/h</div><div>ACC-Z <b id="hudAcc">9.81</b> m/s²</div><div>GYRO-Y <b id="hudGyro">0.00</b> rad/s</div></div>
+    <div class="alert" id="alertBox">✓ Normal Road</div>
+  </div>
+  <div class="btns">
+    <button class="b-normal" onclick="spawnEvent('normal')">▶ Smooth Road</button>
+    <button class="b-bump" onclick="spawnEvent('bump')">▲ Send a Speed Breaker</button>
+    <button class="b-pot" onclick="spawnEvent('pothole')">● Send a Pothole</button>
+    <button class="b-ghost" id="autoBtn" onclick="toggleAuto()">Auto-drive: ON</button>
+  </div>
+</section>
+
+<main class="grid">
+  <div class="card">
+    <h2>Live sensor signal</h2>
+    <p>Vertical acceleration and pitch rate, exactly what the phone in the car feels. Watch the spike when a wheel hits something.</p>
+    <canvas id="scope" width="680" height="170"></canvas>
+    <div class="legend"><span><i class="dot" style="background:#38bdf8"></i>acc_z (vertical)</span><span><i class="dot" style="background:#fbbf24"></i>gyro_y (pitch)</span></div>
+    <label class="slider">Car speed — <span id="speedVal">42</span> km/h
+      <input type="range" id="speed" min="15" max="90" value="42">
+    </label>
+  </div>
+  <div class="card">
+    <h2>Model prediction</h2>
+    <p id="predSource">Waiting for the first event…</p>
+    <div class="result-big" id="predLabel">Normal Road</div>
+    <div class="conf" id="predConf">confidence —</div>
+    <div id="bars"></div>
+  </div>
+  <div class="card">
+    <h2>Analyze your own sensor CSV</h2>
+    <p>Upload a CSV with header <b>acc_x,acc_y,acc_z,gyro_x,gyro_y,gyro_z</b> (100 Hz). Every 1-second window is classified with 50% overlap.</p>
+    <div class="upload" id="drop"><b>📄 Click or drop CSV here</b><span>Your file is analyzed by the backend API</span></div>
+    <input type="file" id="file" accept=".csv" hidden>
+    <div class="btns"><button class="b-ghost" onclick="downloadSample()">Download sample CSV</button></div>
+    <div id="csvOut"></div>
+  </div>
+  <div class="card">
+    <h2>How it works</h2>
+    <p><b>1. Sense</b> — the phone records tri-axial acceleration and rotation 100 times a second.<br><br>
+    <b>2. Extract</b> — each 1-second window becomes 46 features: RMS energy, peak-to-peak excursion, skewness, kurtosis and FFT spectral energy.<br><br>
+    <b>3. Classify</b> — a Random Forest of 160 trees votes Normal, Bump or Pothole. A pothole's sharp drop-then-impact spike has a signature no speed breaker can fake.</p>
+  </div>
+</main>
+
+<section class="how">
+  <div class="card"><div class="step-num">1</div><h2>Why it matters</h2><p>Potholes damage vehicles and cause accidents. Survey vans are expensive; phones are already in every car.</p></div>
+  <div class="card"><div class="step-num">2</div><h2>The study</h2><p>Eight algorithms from the MCA Unit-2 syllabus were benchmarked on the RoadSens-4M research dataset. Random Forest won at 74.0% accuracy, ahead of SVM and KNN at 70.9%.</p></div>
+  <div class="card"><div class="step-num">3</div><h2>Honest demo</h2><p>The live API runs a demonstration model trained on synthetic windows shaped like the real signals. The report's metrics come from the real dataset.</p></div>
+</section>
+<p class="note">* Accuracy and dataset size are from the RoadSense academic report (RoadSens-4M dataset, Figshare). The live demo model is trained on synthetic demonstration data and is labelled as such by the API.</p>
+
+<script>
+const API = "https://roadsense-api.onrender.com";
+const scene = document.getElementById('scene'), ctx = scene.getContext('2d');
+const scope = document.getElementById('scope'), sctx = scope.getContext('2d');
+let speedKmh = 42, auto = true, dist = 0, lastEvent = 0, events = [], carBounce = 0, carPitch = 0, wheelRot = 0;
+let accHist = new Array(220).fill(9.81), gyroHist = new Array(220).fill(0);
+const CAR_X = 330, ROAD_Y = 348;
+
+document.getElementById('speed').addEventListener('input', e => {
+  speedKmh = +e.target.value;
+  document.getElementById('speedVal').textContent = speedKmh;
+  document.getElementById('hudSpeed').textContent = speedKmh;
+});
+function toggleAuto(){ auto = !auto; document.getElementById('autoBtn').textContent = 'Auto-drive: ' + (auto?'ON':'OFF'); }
+function spawnEvent(type){
+  if(type === 'normal'){ predict('normal'); flashAlert('normal'); return; }
+  events.push({type, x: scene.width + 120, hit:false});
+}
+function flashAlert(type){
+  const box = document.getElementById('alertBox');
+  box.className = 'alert' + (type==='normal'?'':' '+type);
+  box.textContent = type==='normal' ? '✓ Normal Road' : type==='bump' ? '▲ Speed Breaker ahead' : '⚠ Pothole ahead';
+  if(type!=='normal') setTimeout(()=>flashAlert('normal'), 2600);
+}
+
+/* ---- sensor simulation (mirrors backend demo shapes) ---- */
+function synthSamples(type){
+  const n=100, out=[];
+  const gauss=()=> (Math.random()+Math.random()+Math.random()-1.5)*0.22;
+  const centre=0.5, amp=type==='bump'?3.2:0;
+  for(let i=0;i<n;i++){
+    const t=i/100; let az=9.81+gauss(), ax=gauss()*0.7, ay=gauss()*0.7, gx=gauss()*0.15, gy=gauss()*0.15, gz=gauss()*0.1;
+    if(type==='bump'){
+      const h=amp*Math.exp(-((t-centre)**2)/(2*0.13**2));
+      az+=h-1.4*Math.exp(-((t-centre-0.28)**2)/(2*0.13**2));
+      gy+=0.38*Math.sin(2*Math.PI*(t-centre)/0.55)*Math.exp(-((t-centre)**2)/0.08);
+    } else if(type==='pothole'){
+      az-=3.8*Math.exp(-((t-centre)**2)/(2*0.035**2));
+      az+=6.0*Math.exp(-((t-centre-0.11)**2)/(2*0.028**2));
+      ax+=1.0*Math.exp(-((t-centre-0.11)**2)/(2*0.04**2));
+      gx+=0.5*Math.sin(2*Math.PI*(t-centre)/0.3)*Math.exp(-((t-centre-0.05)**2)/0.03);
+    }
+    out.push({acc_x:+ax.toFixed(4),acc_y:+ay.toFixed(4),acc_z:+az.toFixed(4),gyro_x:+gx.toFixed(4),gyro_y:+gy.toFixed(4),gyro_z:+gz.toFixed(4)});
+  }
+  return out;
+}
+async function predict(type){
+  const samples = synthSamples(type);
+  try{
+    const r = await fetch(API + '/api/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({samples})});
+    if(!r.ok) throw new Error('api');
+    showPrediction(await r.json(), 'Live backend · Random Forest demo model');
+  }catch(e){
+    const p = type==='normal' ? {'Normal Road':88,'Bump':8,'Pothole':4}
+            : type==='bump' ? {'Normal Road':9,'Bump':84,'Pothole':7}
+            : {'Normal Road':5,'Bump':11,'Pothole':84};
+    const label = Object.keys(p).reduce((a,b)=>p[a]>p[b]?a:b);
+    showPrediction({prediction:label, confidence:p[label], probabilities:p}, 'Backend waking up — local demo estimate');
+  }
+}
+function showPrediction(res, source){
+  document.getElementById('predLabel').textContent = res.prediction;
+  document.getElementById('predConf').textContent = 'confidence ' + res.confidence + '%';
+  document.getElementById('predSource').textContent = source;
+  const colors = {'Normal Road':'#16a34a','Bump':'#f59e0b','Pothole':'#ef4444'};
+  document.getElementById('bars').innerHTML = Object.entries(res.probabilities).map(([k,v]) =>
+    `<div class="bar-row"><span>${k}</span><div class="track"><div class="fill" style="background:${colors[k]};width:${v}%"></div></div><span>${v}%</span></div>`).join('');
+}
+
+/* ---- scene drawing ---- */
+function drawSky(){
+  const g = ctx.createLinearGradient(0,0,0,ROAD_Y);
+  g.addColorStop(0,'#7dd3fc'); g.addColorStop(.65,'#bae6fd'); g.addColorStop(1,'#e0f2fe');
+  ctx.fillStyle=g; ctx.fillRect(0,0,scene.width,ROAD_Y);
+  // sun
+  const sg=ctx.createRadialGradient(1010,64,8,1010,64,90);
+  sg.addColorStop(0,'rgba(253,224,71,.95)'); sg.addColorStop(.35,'rgba(253,224,71,.55)'); sg.addColorStop(1,'rgba(253,224,71,0)');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(1010,64,90,0,7); ctx.fill();
+  ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(1010,64,30,0,7); ctx.fill();
+  // clouds
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  [[180,58,1],[520,40,.75],[830,84,.9]].forEach(([x,y,s])=>{
+    const cx=((x-dist*0.12)%1250+1250)%1250-60;
+    ctx.beginPath();
+    ctx.ellipse(cx,y,52*s,17*s,0,0,7); ctx.ellipse(cx+34*s,y+5*s,38*s,14*s,0,0,7); ctx.ellipse(cx-36*s,y+6*s,34*s,13*s,0,0,7);
+    ctx.fill();
+  });
+  // distant hills + buildings
+  ctx.fillStyle='#93c5a8';
+  ctx.beginPath(); ctx.moveTo(0,ROAD_Y);
+  for(let x=0;x<=scene.width;x+=40) ctx.lineTo(x, ROAD_Y-46-Math.sin((x+dist*0.25)*0.008)*26);
+  ctx.lineTo(scene.width,ROAD_Y); ctx.fill();
+  for(let i=0;i<14;i++){
+    const bw=54+((i*37)%40), bh=58+((i*53)%86);
+    const bx=((i*118-dist*0.45)%(scene.width+160)+(scene.width+160))%(scene.width+160)-80;
+    ctx.fillStyle=['#cbd5e1','#b6c4d6','#d7dee8'][i%3];
+    ctx.fillRect(bx,ROAD_Y-bh,bw,bh);
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    for(let wy=ROAD_Y-bh+10;wy<ROAD_Y-12;wy+=16) for(let wx=bx+8;wx<bx+bw-10;wx+=15) ctx.fillRect(wx,wy,8,9);
+  }
+  // trees
+  for(let i=0;i<9;i++){
+    const tx=((i*165-dist*0.8)%(scene.width+120)+(scene.width+120))%(scene.width+120)-60;
+    ctx.fillStyle='#7c4a21'; ctx.fillRect(tx-3,ROAD_Y-34,6,34);
+    ctx.fillStyle='#2f9e44';
+    ctx.beginPath(); ctx.arc(tx,ROAD_Y-52,24,0,7); ctx.arc(tx-17,ROAD_Y-38,16,0,7); ctx.arc(tx+17,ROAD_Y-38,16,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(tx-8,ROAD_Y-60,12,0,7); ctx.fill();
+  }
+}
+function drawRoad(){
+  ctx.fillStyle='#475569'; ctx.fillRect(0,ROAD_Y,scene.width,scene.height-ROAD_Y);
+  const g=ctx.createLinearGradient(0,ROAD_Y,0,scene.height);
+  g.addColorStop(0,'rgba(255,255,255,.14)'); g.addColorStop(.25,'rgba(255,255,255,0)');
+  ctx.fillStyle=g; ctx.fillRect(0,ROAD_Y,scene.width,scene.height-ROAD_Y);
+  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,ROAD_Y+3,scene.width,4);
+  // centre dashes
+  ctx.fillStyle='#fde68a';
+  const off=-(dist%110);
+  for(let x=off;x<scene.width;x+=110) ctx.fillRect(x,ROAD_Y+42,58,7);
+  // kerb stones
+  for(let x=-(dist%46);x<scene.width;x+=46){
+    ctx.fillStyle=((x+dist)/46)%2<1?'#e2e8f0':'#94a3b8';
+    ctx.fillRect(x,ROAD_Y-7,44,7);
+  }
+}
+function drawEvent(ev){
+  if(ev.type==='bump'){
+    // speed breaker mound with yellow/black stripes
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+8,64,17,0,Math.PI,0); ctx.closePath(); ctx.clip();
+    for(let i=-4;i<5;i++){ ctx.fillStyle=i%2?'#111827':'#fbbf24'; ctx.fillRect(ev.x+i*16-8,ROAD_Y-12,16,24); }
+    ctx.restore();
+    ctx.strokeStyle='rgba(15,23,42,.35)'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+8,64,17,0,Math.PI,0); ctx.stroke();
+  } else {
+    // pothole crater
+    ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+10,58,13,0,0,7); ctx.fill();
+    ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+11,42,9,0,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(248,250,252,.5)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+10,58,13,0,Math.PI*1.05,Math.PI*1.75); ctx.stroke(); ctx.lineWidth=1;
+    ctx.fillStyle='#64748b';
+    [[-70,16],[-52,4],[64,15],[78,6],[40,20]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(ev.x+dx,ROAD_Y+dy,3.4,0,7);ctx.fill();});
+  }
+}
+function drawWheel(x,y,r){
+  ctx.fillStyle='#111827'; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+  ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.arc(x,y,r*0.82,0,7); ctx.fill();
+  const rim=ctx.createRadialGradient(x-4,y-4,2,x,y,r*0.58);
+  rim.addColorStop(0,'#f8fafc'); rim.addColorStop(1,'#94a3b8');
+  ctx.fillStyle=rim; ctx.beginPath(); ctx.arc(x,y,r*0.58,0,7); ctx.fill();
+  ctx.strokeStyle='#475569'; ctx.lineWidth=4;
+  for(let i=0;i<5;i++){
+    const a=wheelRot+i*Math.PI*2/5;
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*r*0.52,y+Math.sin(a)*r*0.52); ctx.stroke();
+  }
+  ctx.fillStyle='#334155'; ctx.beginPath(); ctx.arc(x,y,r*0.16,0,7); ctx.fill();
+}
+function drawCar(){
+  const y = ROAD_Y - 6 + carBounce;
+  // shadow
+  ctx.fillStyle='rgba(15,23,42,.32)';
+  ctx.beginPath(); ctx.ellipse(CAR_X+8,ROAD_Y+16,196,15,0,0,7); ctx.fill();
+  ctx.save(); ctx.translate(CAR_X,y); ctx.rotate(carPitch);
+  // body — sleek SUV/hatch silhouette
+  const body=ctx.createLinearGradient(0,-118,0,0);
+  body.addColorStop(0,'#fb923c'); body.addColorStop(.45,'#ea580c'); body.addColorStop(1,'#c2410c');
+  ctx.fillStyle=body;
+  ctx.beginPath();
+  ctx.moveTo(-188,-16);
+  ctx.quadraticCurveTo(-196,-44,-178,-56);          // rear
+  ctx.quadraticCurveTo(-150,-64,-118,-68);
+  ctx.quadraticCurveTo(-96,-104,-52,-112);           // roof rear slope
+  ctx.quadraticCurveTo(6,-120,58,-112);              // roof
+  ctx.quadraticCurveTo(112,-102,142,-70);            // windshield slope
+  ctx.quadraticCurveTo(188,-62,198,-40);             // bonnet
+  ctx.quadraticCurveTo(204,-18,192,-12);
+  ctx.lineTo(150,-10);
+  ctx.arc(112,-10,40,0,Math.PI,true);                // front wheel arch
+  ctx.lineTo(-66,-10);
+  ctx.arc(-104,-10,40,0,Math.PI,true);               // rear wheel arch
+  ctx.closePath(); ctx.fill();
+  // gloss sweep
+  ctx.fillStyle='rgba(255,255,255,.20)';
+  ctx.beginPath();
+  ctx.moveTo(-170,-58); ctx.quadraticCurveTo(-60,-76,60,-74); ctx.quadraticCurveTo(150,-70,186,-44);
+  ctx.quadraticCurveTo(90,-58,-40,-56); ctx.quadraticCurveTo(-130,-54,-170,-58); ctx.fill();
+  // glasshouse
+  const glass=ctx.createLinearGradient(0,-112,0,-66);
+  glass.addColorStop(0,'#bae6fd'); glass.addColorStop(1,'#1e3a5f');
+  ctx.fillStyle=glass;
+  ctx.beginPath();
+  ctx.moveTo(-104,-70); ctx.quadraticCurveTo(-84,-100,-48,-106);
+  ctx.lineTo(-14,-107); ctx.lineTo(-14,-70); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-4,-107); ctx.lineTo(52,-105); ctx.quadraticCurveTo(96,-97,122,-70);
+  ctx.lineTo(-4,-70); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.45)';
+  ctx.beginPath(); ctx.moveTo(8,-105); ctx.lineTo(34,-104); ctx.lineTo(6,-70); ctx.lineTo(-4,-70); ctx.closePath(); ctx.fill();
+  // details: handles, crease, lights, grille, mirror
+  ctx.strokeStyle='rgba(124,45,18,.55)'; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.moveTo(-176,-44); ctx.quadraticCurveTo(0,-34,190,-40); ctx.stroke(); ctx.lineWidth=1;
+  ctx.fillStyle='#7c2d12';
+  ctx.fillRect(-58,-62,26,5); ctx.fillRect(38,-62,26,5);
+  ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.ellipse(190,-46,13,6,-.25,0,7); ctx.fill();
+  ctx.fillStyle='rgba(253,230,138,.35)'; ctx.beginPath(); ctx.moveTo(200,-50); ctx.lineTo(286,-30); ctx.lineTo(286,-8); ctx.lineTo(200,-38); ctx.fill();
+  ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.ellipse(-186,-48,8,6,.2,0,7); ctx.fill();
+  ctx.fillStyle='#9a3412'; ctx.beginPath(); ctx.ellipse(126,-72,13,7,-.3,0,7); ctx.fill();
+  ctx.fillStyle='#111827'; ctx.fillRect(168,-24,30,9);
+  ctx.restore();
+  drawWheel(CAR_X-104, ROAD_Y-4+carBounce*0.35, 37);
+  drawWheel(CAR_X+112, ROAD_Y-4+carBounce*0.35, 37);
+}
+function drawScope(){
+  const w=scope.width,h=scope.height;
+  sctx.fillStyle='#0b1220'; sctx.fillRect(0,0,w,h);
+  sctx.strokeStyle='rgba(148,163,184,.22)';
+  for(let y=17;y<h;y+=17){sctx.beginPath();sctx.moveTo(0,y);sctx.lineTo(w,y);sctx.stroke();}
+  const line=(data,min,max,color)=>{
+    sctx.strokeStyle=color; sctx.lineWidth=2.2; sctx.beginPath();
+    data.forEach((v,i)=>{
+      const x=i/(data.length-1)*w, y=h-((v-min)/(max-min))*h;
+      i?sctx.lineTo(x,y):sctx.moveTo(x,y);
+    }); sctx.stroke(); sctx.lineWidth=1;
+  };
+  line(accHist,2,19,'#38bdf8');
+  line(gyroHist,-0.9,0.9,'#fbbf24');
+}
+let prev=performance.now(), sensorPhase=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-prev)/1000); prev=now;
+  const pxPerSec=speedKmh*7.2;
+  dist+=pxPerSec*dt; wheelRot+=pxPerSec*dt/37;
+  if(auto && now-lastEvent>3400){ lastEvent=now; spawnEvent(Math.random()<0.5?'bump':'pothole'); }
+  // physics: bounce when event under wheels
+  let targetBounce=0,targetPitch=0,accSpike=0,gyroSpike=0;
+  events=events.filter(ev=>ev.x>-140);
+  events.forEach(ev=>{
+    ev.x-=pxPerSec*dt;
+    const front=ev.x-(CAR_X+112), rear=ev.x-(CAR_X-104);
+    const lift=d=>Math.exp(-(d*d)/(2*46*46));
+    if(ev.type==='bump'){
+      targetBounce-=13*lift(front)+10*lift(rear);
+      targetPitch+=0.035*(lift(front)-lift(rear));
+      accSpike+=3.1*Math.max(lift(front),lift(rear));
+      gyroSpike+=0.36*(lift(front)-lift(rear));
+    }else{
+      targetBounce+=11*lift(front)+8*lift(rear);
+      targetPitch-=0.045*(lift(front)-lift(rear));
+      accSpike+=-3.6*lift(front-26)+5.6*lift(front+8);
+      gyroSpike-=0.4*(lift(front)-lift(rear));
+    }
+    if(!ev.hit && Math.abs(front)<30){ ev.hit=true; flashAlert(ev.type); predict(ev.type); }
+  });
+  carBounce+=(targetBounce-carBounce)*Math.min(1,dt*13);
+  carPitch+=(targetPitch-carPitch)*Math.min(1,dt*11);
+  sensorPhase+=dt*60;
+  const acc=9.81+Math.sin(sensorPhase*0.9)*0.14+(Math.random()-0.5)*0.22+accSpike;
+  const gyro=Math.sin(sensorPhase*0.6)*0.02+(Math.random()-0.5)*0.03+gyroSpike;
+  accHist.push(acc); accHist.shift(); gyroHist.push(gyro); gyroHist.shift();
+  document.getElementById('hudAcc').textContent=acc.toFixed(2);
+  document.getElementById('hudGyro').textContent=gyro.toFixed(2);
+  ctx.clearRect(0,0,scene.width,scene.height);
+  drawSky(); drawRoad(); events.forEach(drawEvent); drawCar(); drawScope();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+predict('normal');
+
+/* ---- backend status + CSV ---- */
+fetch(API+'/api/health').then(r=>r.json()).then(d=>{
+  const pill=document.getElementById('apiPill');
+  pill.textContent='● Backend live · Random Forest demo';
+  pill.classList.remove('off');
+}).catch(()=>{ document.getElementById('apiPill').textContent='● Backend waking up (free tier)'; });
+
+const drop=document.getElementById('drop'), file=document.getElementById('file');
+drop.onclick=()=>file.click();
+drop.ondragover=e=>{e.preventDefault();drop.style.borderColor='#ea580c';};
+drop.ondrop=e=>{e.preventDefault(); if(e.dataTransfer.files[0]) analyze(e.dataTransfer.files[0]);};
+file.onchange=()=>{ if(file.files[0]) analyze(file.files[0]); };
+async function analyze(f){
+  const out=document.getElementById('csvOut');
+  out.style.display='block'; out.textContent='Analyzing '+f.name+' …';
+  const fd=new FormData(); fd.append('file',f);
+  try{
+    const r=await fetch(API+'/api/analyze-csv',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'failed');
+    out.textContent=`Rows: ${d.rows} · Windows: ${d.windows_analyzed}\n`+
+      Object.entries(d.summary).map(([k,v])=>`${k}: ${v} windows`).join('\n')+
+      `\n(demo model — synthetic training data)`;
+  }catch(e){ out.textContent='Error: '+e.message+'\nBackend may still be waking up — try again in a minute.'; }
+}
+function downloadSample(){ window.open(API+'/api/sample-csv','_blank'); }
+</script>
+</body>
+</html>
