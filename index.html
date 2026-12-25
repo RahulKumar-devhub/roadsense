@@ -1,434 +1,285 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RoadSense — ML Road Surface Detection</title>
-<meta name="description" content="RoadSense detects normal road, speed breakers and potholes from smartphone inertial sensors using machine learning.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadSense — 3D ML Road Surface Detection</title>
+<meta name="description" content="RoadSense detects normal road, speed breakers and potholes from smartphone inertial sensors using machine learning, with an interactive 3D electric SUV simulation.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%2365a30d%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>R</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--amber:#f59e0b;--red:#ef4444;--green:#16a34a;--blue:#2563eb}
-body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f6f8fb}
-nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav-in{max-width:1180px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
-.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(145deg,#f59e0b,#ea580c);display:grid;place-items:center;color:#fff;font-weight:900;font-size:19px;box-shadow:0 8px 20px rgba(234,88,12,.35)}
-.brand{font-weight:900;font-size:21px;letter-spacing:-.02em}.brand span{color:#ea580c}
-.tag{font-size:12px;color:var(--muted);font-weight:600}
-.nav-right{margin-left:auto;display:flex;gap:10px;align-items:center}
-.pill{font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
-.pill.off{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
-.hero{max-width:1180px;margin:auto;padding:34px 20px 8px}
-h1{font-size:clamp(30px,4.6vw,52px);line-height:1.05;letter-spacing:-.03em;font-weight:900;max-width:760px}
-h1 em{font-style:normal;color:#ea580c}
-.sub{color:var(--muted);font-size:17px;line-height:1.6;max-width:720px;margin-top:14px}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 18px;min-width:140px}
-.stat b{font-size:21px;display:block}.stat span{font-size:12px;color:var(--muted);font-weight:600}
-.stage-wrap{max-width:1180px;margin:24px auto 0;padding:0 20px}
-.stage{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.22);border:1px solid #cbd5e1;background:#bae6fd}
-canvas#scene{display:block;width:100%;height:auto}
-.hud{position:absolute;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap}
-.hud div{background:rgba(15,23,42,.72);color:#fff;border-radius:10px;padding:8px 12px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
-.hud b{color:#fbbf24}
-.alert{position:absolute;top:14px;right:14px;padding:10px 16px;border-radius:12px;font-weight:800;font-size:14px;color:#fff;background:var(--green);box-shadow:0 10px 24px rgba(0,0,0,.25);transition:.25s}
-.alert.bump{background:var(--amber)}.alert.pothole{background:var(--red)}
-.grid{max-width:1180px;margin:22px auto;padding:0 20px;display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
-.card h2{font-size:17px;font-weight:800;margin-bottom:4px}
-.card p{font-size:13.5px;color:var(--muted);line-height:1.55}
-canvas#scope{width:100%;height:170px;display:block;margin-top:12px;background:#0b1220;border-radius:12px}
-.legend{display:flex;gap:16px;font-size:12px;font-weight:700;margin-top:9px;color:var(--muted)}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-button{font-family:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;transition:.15s;color:#fff}
-button:hover{transform:translateY(-1px);filter:brightness(1.06)}button:active{transform:none}
-.b-normal{background:var(--green)}.b-bump{background:var(--amber);color:#451a03}.b-pot{background:var(--red)}
-.b-ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-label.slider{display:block;margin-top:18px;font-size:13px;font-weight:700;color:var(--muted)}
-input[type=range]{width:100%;accent-color:#ea580c;margin-top:7px}
-.result-big{font-size:30px;font-weight:900;letter-spacing:-.02em;margin:10px 0 2px}
-.conf{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--muted);font-size:13px}
-.bar-row{display:grid;grid-template-columns:105px 1fr 52px;gap:10px;align-items:center;margin-top:12px;font-size:13px;font-weight:700}
-.track{height:10px;background:#eef2f7;border-radius:99px;overflow:hidden}
-.fill{height:100%;border-radius:99px;transition:width .5s ease;width:0}
-.upload{border:2px dashed #cbd5e1;border-radius:14px;padding:20px;text-align:center;margin-top:14px;cursor:pointer;transition:.15s}
-.upload:hover{border-color:#ea580c;background:#fff7ed}
-.upload b{display:block;font-size:15px}.upload span{font-size:12.5px;color:var(--muted)}
-#csvOut{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#0b1220;color:#a5f3fc;border-radius:12px;padding:14px;margin-top:14px;white-space:pre-wrap;display:none;line-height:1.6}
-.how{max-width:1180px;margin:6px auto 40px;padding:0 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-@media(max-width:900px){.how{grid-template-columns:1fr}}
-.step-num{width:34px;height:34px;border-radius:10px;background:#fff7ed;color:#ea580c;font-weight:900;display:grid;place-items:center;margin-bottom:10px}
-.note{max-width:1180px;margin:0 auto 46px;padding:0 20px;font-size:12.5px;color:var(--muted);line-height:1.6}
+*{margin:0;padding:0;box-sizing:border-box}:root{--bg:#070b12;--panel:#0d1420;--panel2:#111b2a;--line:#1e2c42;--ink:#f1f5f9;--muted:#94a3b8;--lime:#b6f09c;--cyan:#22d3ee;--amber:#fbbf24;--red:#f87171;--green:#34d399}
+body{font-family:Inter,system-ui,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#123524 0,transparent 55%),radial-gradient(900px 500px at 0 0,#0b2740 0,transparent 50%),var(--bg);color:var(--ink)}
+nav{position:sticky;top:0;z-index:30;background:rgba(7,11,18,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1220px;margin:auto;padding:13px 20px;display:flex;align-items:center;gap:13px}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#365314,#65a30d);display:grid;place-items:center;font-weight:900;font-size:20px;color:#ecfccb;box-shadow:0 10px 26px rgba(101,163,13,.35)}
+.brand{font-weight:900;font-size:22px;letter-spacing:-.02em}.brand span{color:var(--lime)}.tag{font-size:12px;color:var(--muted);font-weight:600}
+.pill{margin-left:auto;font-size:12px;font-weight:800;padding:8px 13px;border-radius:999px;background:#2a2103;color:#fde68a;border:1px solid #713f12}
+.pill.live{background:#052e22;color:#6ee7b7;border-color:#065f46}.pill.off{background:#2a0a0a;color:#fca5a5;border-color:#7f1d1d}
+.wrap{max-width:1220px;margin:auto;padding:0 20px}
+.hero{padding:36px 0 10px}h1{font-size:clamp(32px,5vw,56px);line-height:1.03;letter-spacing:-.035em;font-weight:900;max-width:820px}h1 em{font-style:normal;color:var(--lime)}
+.sub{color:var(--muted);font-size:17px;line-height:1.65;max-width:780px;margin-top:14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.stat{background:rgba(17,27,42,.85);border:1px solid var(--line);border-radius:15px;padding:13px 18px;min-width:145px}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted);font-weight:700}
+.stage-wrap{margin-top:24px}.stage{position:relative;height:520px;border-radius:24px;overflow:hidden;border:1px solid #2b3d59;box-shadow:0 30px 80px rgba(0,0,0,.55);background:#0a1626}
+#gl{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
+.hud{position:absolute;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}.hud div{background:rgba(2,6,14,.72);border:1px solid rgba(148,163,184,.25);color:#fff;border-radius:10px;padding:8px 12px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;backdrop-filter:blur(8px)}.hud b{color:var(--lime)}
+.alert{position:absolute;top:14px;right:14px;padding:11px 16px;border-radius:12px;font-weight:900;font-size:14px;color:#052e16;background:var(--green);box-shadow:0 12px 28px rgba(0,0,0,.35);transition:.25s}.alert.bump{background:var(--amber);color:#451a03}.alert.pothole{background:var(--red);color:#450a0a}
+.hint{position:absolute;left:14px;bottom:14px;background:rgba(2,6,14,.72);border:1px solid rgba(148,163,184,.25);padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:700;color:#cbd5e1;backdrop-filter:blur(8px)}
+.views{position:absolute;right:14px;bottom:14px;display:flex;gap:7px}.views button{padding:9px 13px;font-size:12.5px;background:rgba(13,20,32,.88);border:1px solid #33465f;color:#e2e8f0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{font-family:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;transition:.15s;color:#07130a}button:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.b-normal{background:var(--green)}.b-bump{background:var(--amber)}.b-pot{background:var(--red);color:#fff}.b-ghost{background:var(--panel2);color:var(--ink);border:1.5px solid var(--line)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;margin:22px 0}@media(max-width:900px){.grid{grid-template-columns:1fr}.stage{height:430px}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:19px;padding:21px;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.card h2{font-size:17px;font-weight:850;margin-bottom:5px}.card p{font-size:13.5px;color:var(--muted);line-height:1.6}
+canvas#scope{width:100%;height:170px;display:block;margin-top:12px;background:#050a12;border:1px solid var(--line);border-radius:13px}
+.legend{display:flex;gap:16px;font-size:12px;font-weight:700;margin-top:9px;color:var(--muted)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+label.slider{display:block;margin-top:18px;font-size:13px;font-weight:700;color:var(--muted)}input[type=range]{width:100%;accent-color:#84cc16;margin-top:7px}
+.result-big{font-size:32px;font-weight:900;letter-spacing:-.02em;margin:10px 0 2px}.conf{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--muted);font-size:13px}
+.bar-row{display:grid;grid-template-columns:105px 1fr 52px;gap:10px;align-items:center;margin-top:12px;font-size:13px;font-weight:700}.track{height:10px;background:#1c293d;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;transition:width .5s;width:0}
+.upload{border:2px dashed #33465f;border-radius:15px;padding:21px;text-align:center;margin-top:14px;cursor:pointer}.upload:hover{border-color:#84cc16;background:rgba(132,204,22,.06)}.upload b{display:block}.upload span{font-size:12.5px;color:var(--muted)}
+#csvOut{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:#050a12;color:#a5f3fc;border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:14px;white-space:pre-wrap;display:none;line-height:1.6}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:6px 0 34px}@media(max-width:900px){.how{grid-template-columns:1fr}}
+.step-num{width:34px;height:34px;border-radius:10px;background:rgba(132,204,22,.14);color:var(--lime);font-weight:900;display:grid;place-items:center;margin-bottom:10px}
+.note{font-size:12.5px;color:var(--muted);line-height:1.65;padding-bottom:46px}
 </style>
-</head>
-<body>
-<nav><div class="nav-in">
-  <div class="logo">R</div>
-  <div><div class="brand">Road<span>Sense</span></div><div class="tag">Smartphone sensors · Machine learning · Safer roads</div></div>
-  <div class="nav-right"><span class="pill off" id="apiPill">● Checking backend…</span></div>
-</div></nav>
+<script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/addons/"}}</script>
+</head><body>
+<nav><div class="nav-in"><div class="logo">R</div><div><div class="brand">Road<span>Sense</span></div><div class="tag">Smartphone sensors · Machine learning · Safer roads</div></div><span class="pill" id="apiPill">● Waking backend… 0s</span></div></nav>
+<div class="wrap">
+<header class="hero"><h1>The road talks. <em>RoadSense listens.</em></h1>
+<p class="sub">A phone mounted in a car feels every bump and pothole through its accelerometer and gyroscope. RoadSense turns that vibration into a prediction — <b>Normal Road</b>, <b>Speed Breaker</b> or <b>Pothole</b> — using a Random Forest model. Drag the 3D electric SUV to see it from every angle while it drives.</p>
+<div class="stats"><div class="stat"><b>100 Hz</b><span>Sensor sampling</span></div><div class="stat"><b>46</b><span>Features per window</span></div><div class="stat"><b>74.0%</b><span>Random Forest accuracy*</span></div><div class="stat"><b>2,39,438</b><span>RoadSens-4M records*</span></div></div></header>
 
-<header class="hero">
-  <h1>The road talks. <em>RoadSense listens.</em></h1>
-  <p class="sub">A phone mounted in a car feels every bump and pothole through its accelerometer and gyroscope. RoadSense turns that vibration into a prediction — <b>Normal Road</b>, <b>Speed Breaker</b> or <b>Pothole</b> — using a Random Forest model, the best performer in the academic study behind this project.</p>
-  <div class="stats">
-    <div class="stat"><b>100 Hz</b><span>Sensor sampling</span></div>
-    <div class="stat"><b>46</b><span>Features per window</span></div>
-    <div class="stat"><b>74.0%</b><span>Random Forest accuracy*</span></div>
-    <div class="stat"><b>2,39,438</b><span>RoadSens-4M records*</span></div>
-  </div>
-</header>
-
-<section class="stage-wrap">
-  <div class="stage">
-    <canvas id="scene" width="1140" height="430"></canvas>
-    <div class="hud"><div>SPEED <b id="hudSpeed">42</b> km/h</div><div>ACC-Z <b id="hudAcc">9.81</b> m/s²</div><div>GYRO-Y <b id="hudGyro">0.00</b> rad/s</div></div>
-    <div class="alert" id="alertBox">✓ Normal Road</div>
-  </div>
-  <div class="btns">
-    <button class="b-normal" onclick="spawnEvent('normal')">▶ Smooth Road</button>
-    <button class="b-bump" onclick="spawnEvent('bump')">▲ Send a Speed Breaker</button>
-    <button class="b-pot" onclick="spawnEvent('pothole')">● Send a Pothole</button>
-    <button class="b-ghost" id="autoBtn" onclick="toggleAuto()">Auto-drive: ON</button>
-  </div>
+<section class="stage-wrap"><div class="stage">
+<canvas id="gl"></canvas>
+<div class="hud"><div>SPEED <b id="hudSpeed">42</b> km/h</div><div>ACC-Z <b id="hudAcc">9.81</b> m/s²</div><div>GYRO-Y <b id="hudGyro">0.00</b> rad/s</div></div>
+<div class="alert" id="alertBox">✓ Normal Road</div>
+<div class="hint">🖱 Drag to rotate · Scroll to zoom · Front / Side / Rear below</div>
+<div class="views"><button onclick="setView('front')">Front</button><button onclick="setView('side')">Side</button><button onclick="setView('rear')">Rear</button><button onclick="setView('top')">Top</button></div>
+</div>
+<div class="btns"><button class="b-normal" onclick="spawnEvent('normal')">▶ Smooth Road</button><button class="b-bump" onclick="spawnEvent('bump')">▲ Send a Speed Breaker</button><button class="b-pot" onclick="spawnEvent('pothole')">● Send a Pothole</button><button class="b-ghost" id="autoBtn" onclick="toggleAuto()">Auto-drive: ON</button></div>
 </section>
 
 <main class="grid">
-  <div class="card">
-    <h2>Live sensor signal</h2>
-    <p>Vertical acceleration and pitch rate, exactly what the phone in the car feels. Watch the spike when a wheel hits something.</p>
-    <canvas id="scope" width="680" height="170"></canvas>
-    <div class="legend"><span><i class="dot" style="background:#38bdf8"></i>acc_z (vertical)</span><span><i class="dot" style="background:#fbbf24"></i>gyro_y (pitch)</span></div>
-    <label class="slider">Car speed — <span id="speedVal">42</span> km/h
-      <input type="range" id="speed" min="15" max="90" value="42">
-    </label>
-  </div>
-  <div class="card">
-    <h2>Model prediction</h2>
-    <p id="predSource">Waiting for the first event…</p>
-    <div class="result-big" id="predLabel">Normal Road</div>
-    <div class="conf" id="predConf">confidence —</div>
-    <div id="bars"></div>
-  </div>
-  <div class="card">
-    <h2>Analyze your own sensor CSV</h2>
-    <p>Upload a CSV with header <b>acc_x,acc_y,acc_z,gyro_x,gyro_y,gyro_z</b> (100 Hz). Every 1-second window is classified with 50% overlap.</p>
-    <div class="upload" id="drop"><b>📄 Click or drop CSV here</b><span>Your file is analyzed by the backend API</span></div>
-    <input type="file" id="file" accept=".csv" hidden>
-    <div class="btns"><button class="b-ghost" onclick="downloadSample()">Download sample CSV</button></div>
-    <div id="csvOut"></div>
-  </div>
-  <div class="card">
-    <h2>How it works</h2>
-    <p><b>1. Sense</b> — the phone records tri-axial acceleration and rotation 100 times a second.<br><br>
-    <b>2. Extract</b> — each 1-second window becomes 46 features: RMS energy, peak-to-peak excursion, skewness, kurtosis and FFT spectral energy.<br><br>
-    <b>3. Classify</b> — a Random Forest of 160 trees votes Normal, Bump or Pothole. A pothole's sharp drop-then-impact spike has a signature no speed breaker can fake.</p>
-  </div>
+<div class="card"><h2>Live sensor signal</h2><p>Vertical acceleration and pitch rate — exactly what the phone in the car feels. Watch the spike when a wheel hits something.</p><canvas id="scope" width="680" height="170"></canvas><div class="legend"><span><i class="dot" style="background:#22d3ee"></i>acc_z (vertical)</span><span><i class="dot" style="background:#fbbf24"></i>gyro_y (pitch)</span></div>
+<label class="slider">Car speed — <span id="speedVal">42</span> km/h<input type="range" id="speed" min="15" max="90" value="42"></label></div>
+<div class="card"><h2>Model prediction</h2><p id="predSource">Waiting for the first event…</p><div class="result-big" id="predLabel">Normal Road</div><div class="conf" id="predConf">confidence —</div><div id="bars"></div></div>
+<div class="card"><h2>Analyze your own sensor CSV</h2><p>Upload a CSV with header <b>acc_x,acc_y,acc_z,gyro_x,gyro_y,gyro_z</b> (100 Hz). Every 1-second window is classified with 50% overlap.</p>
+<div class="upload" id="drop"><b>Click or drop CSV here</b><span>Your file is analyzed by the backend API</span></div><input type="file" id="file" accept=".csv" hidden>
+<div class="btns"><button class="b-ghost" onclick="downloadSample()">Download sample CSV</button></div><div id="csvOut"></div></div>
+<div class="card"><h2>How it works</h2><p><b>1. Sense</b> — phone records tri-axial acceleration and rotation 100×/second.<br><br><b>2. Extract</b> — each 1-second window becomes 46 features: RMS, peak-to-peak, skewness, kurtosis, FFT spectral energy.<br><br><b>3. Classify</b> — a Random Forest of 160 trees votes Normal, Bump or Pothole. A pothole's drop-then-impact spike has a signature no speed breaker can fake.</p></div>
 </main>
-
 <section class="how">
-  <div class="card"><div class="step-num">1</div><h2>Why it matters</h2><p>Potholes damage vehicles and cause accidents. Survey vans are expensive; phones are already in every car.</p></div>
-  <div class="card"><div class="step-num">2</div><h2>The study</h2><p>Eight algorithms from the MCA Unit-2 syllabus were benchmarked on the RoadSens-4M research dataset. Random Forest won at 74.0% accuracy, ahead of SVM and KNN at 70.9%.</p></div>
-  <div class="card"><div class="step-num">3</div><h2>Honest demo</h2><p>The live API runs a demonstration model trained on synthetic windows shaped like the real signals. The report's metrics come from the real dataset.</p></div>
+<div class="card"><div class="step-num">1</div><h2>Why it matters</h2><p>Potholes damage vehicles and cause accidents. Survey vans are expensive; phones are already in every car.</p></div>
+<div class="card"><div class="step-num">2</div><h2>The study</h2><p>Eight algorithms benchmarked on RoadSens-4M. Random Forest won at 74.0% accuracy, ahead of SVM and KNN at 70.9%.</p></div>
+<div class="card"><div class="step-num">3</div><h2>Honest demo</h2><p>Live API runs a demonstration model trained on synthetic windows shaped like the real signals. Report metrics come from the real dataset.</p></div>
 </section>
-<p class="note">* Accuracy and dataset size are from the RoadSense academic report (RoadSens-4M dataset, Figshare). The live demo model is trained on synthetic demonstration data and is labelled as such by the API.</p>
+<p class="note">* Accuracy and dataset size are from the RoadSense academic report (RoadSens-4M, Figshare). The live demo model is trained on synthetic demonstration data and is labelled as such by the API. 3D car is an original BE 6-inspired electric SUV model built in Three.js — not an official Mahindra model.</p>
+</div>
 
 <script>
-const API = "https://roadsense-api-gp73.onrender.com";
-const scene = document.getElementById('scene'), ctx = scene.getContext('2d');
-const scope = document.getElementById('scope'), sctx = scope.getContext('2d');
-let speedKmh = 42, auto = true, dist = 0, lastEvent = 0, events = [], carBounce = 0, carPitch = 0, wheelRot = 0;
-let accHist = new Array(220).fill(9.81), gyroHist = new Array(220).fill(0);
-const CAR_X = 330, ROAD_Y = 348;
-
-document.getElementById('speed').addEventListener('input', e => {
-  speedKmh = +e.target.value;
-  document.getElementById('speedVal').textContent = speedKmh;
-  document.getElementById('hudSpeed').textContent = speedKmh;
-});
-function toggleAuto(){ auto = !auto; document.getElementById('autoBtn').textContent = 'Auto-drive: ' + (auto?'ON':'OFF'); }
-function spawnEvent(type){
-  if(type === 'normal'){ predict('normal'); flashAlert('normal'); return; }
-  events.push({type, x: scene.width + 120, hit:false});
-}
-function flashAlert(type){
-  const box = document.getElementById('alertBox');
-  box.className = 'alert' + (type==='normal'?'':' '+type);
-  box.textContent = type==='normal' ? '✓ Normal Road' : type==='bump' ? '▲ Speed Breaker ahead' : '⚠ Pothole ahead';
-  if(type!=='normal') setTimeout(()=>flashAlert('normal'), 2600);
-}
-
-/* ---- sensor simulation (mirrors backend demo shapes) ---- */
-function synthSamples(type){
-  const n=100, out=[];
-  const gauss=()=> (Math.random()+Math.random()+Math.random()-1.5)*0.22;
-  const centre=0.5, amp=type==='bump'?3.2:0;
-  for(let i=0;i<n;i++){
-    const t=i/100; let az=9.81+gauss(), ax=gauss()*0.7, ay=gauss()*0.7, gx=gauss()*0.15, gy=gauss()*0.15, gz=gauss()*0.1;
-    if(type==='bump'){
-      const h=amp*Math.exp(-((t-centre)**2)/(2*0.13**2));
-      az+=h-1.4*Math.exp(-((t-centre-0.28)**2)/(2*0.13**2));
-      gy+=0.38*Math.sin(2*Math.PI*(t-centre)/0.55)*Math.exp(-((t-centre)**2)/0.08);
-    } else if(type==='pothole'){
-      az-=3.8*Math.exp(-((t-centre)**2)/(2*0.035**2));
-      az+=6.0*Math.exp(-((t-centre-0.11)**2)/(2*0.028**2));
-      ax+=1.0*Math.exp(-((t-centre-0.11)**2)/(2*0.04**2));
-      gx+=0.5*Math.sin(2*Math.PI*(t-centre)/0.3)*Math.exp(-((t-centre-0.05)**2)/0.03);
-    }
-    out.push({acc_x:+ax.toFixed(4),acc_y:+ay.toFixed(4),acc_z:+az.toFixed(4),gyro_x:+gx.toFixed(4),gyro_y:+gy.toFixed(4),gyro_z:+gz.toFixed(4)});
-  }
-  return out;
-}
-async function predict(type){
-  const samples = synthSamples(type);
-  try{
-    const r = await fetch(API + '/api/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({samples})});
-    if(!r.ok) throw new Error('api');
-    showPrediction(await r.json(), 'Live backend · Random Forest demo model');
-  }catch(e){
-    const p = type==='normal' ? {'Normal Road':88,'Bump':8,'Pothole':4}
-            : type==='bump' ? {'Normal Road':9,'Bump':84,'Pothole':7}
-            : {'Normal Road':5,'Bump':11,'Pothole':84};
-    const label = Object.keys(p).reduce((a,b)=>p[a]>p[b]?a:b);
-    showPrediction({prediction:label, confidence:p[label], probabilities:p}, 'Backend waking up — local demo estimate');
-  }
-}
-function showPrediction(res, source){
-  document.getElementById('predLabel').textContent = res.prediction;
-  document.getElementById('predConf').textContent = 'confidence ' + res.confidence + '%';
-  document.getElementById('predSource').textContent = source;
-  const colors = {'Normal Road':'#16a34a','Bump':'#f59e0b','Pothole':'#ef4444'};
-  document.getElementById('bars').innerHTML = Object.entries(res.probabilities).map(([k,v]) =>
-    `<div class="bar-row"><span>${k}</span><div class="track"><div class="fill" style="background:${colors[k]};width:${v}%"></div></div><span>${v}%</span></div>`).join('');
-}
-
-/* ---- scene drawing ---- */
-function drawSky(){
-  const g = ctx.createLinearGradient(0,0,0,ROAD_Y);
-  g.addColorStop(0,'#7dd3fc'); g.addColorStop(.65,'#bae6fd'); g.addColorStop(1,'#e0f2fe');
-  ctx.fillStyle=g; ctx.fillRect(0,0,scene.width,ROAD_Y);
-  // sun
-  const sg=ctx.createRadialGradient(1010,64,8,1010,64,90);
-  sg.addColorStop(0,'rgba(253,224,71,.95)'); sg.addColorStop(.35,'rgba(253,224,71,.55)'); sg.addColorStop(1,'rgba(253,224,71,0)');
-  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(1010,64,90,0,7); ctx.fill();
-  ctx.fillStyle='#fde047'; ctx.beginPath(); ctx.arc(1010,64,30,0,7); ctx.fill();
-  // clouds
-  ctx.fillStyle='rgba(255,255,255,.92)';
-  [[180,58,1],[520,40,.75],[830,84,.9]].forEach(([x,y,s])=>{
-    const cx=((x-dist*0.12)%1250+1250)%1250-60;
-    ctx.beginPath();
-    ctx.ellipse(cx,y,52*s,17*s,0,0,7); ctx.ellipse(cx+34*s,y+5*s,38*s,14*s,0,0,7); ctx.ellipse(cx-36*s,y+6*s,34*s,13*s,0,0,7);
-    ctx.fill();
-  });
-  // distant hills + buildings
-  ctx.fillStyle='#93c5a8';
-  ctx.beginPath(); ctx.moveTo(0,ROAD_Y);
-  for(let x=0;x<=scene.width;x+=40) ctx.lineTo(x, ROAD_Y-46-Math.sin((x+dist*0.25)*0.008)*26);
-  ctx.lineTo(scene.width,ROAD_Y); ctx.fill();
-  for(let i=0;i<14;i++){
-    const bw=54+((i*37)%40), bh=58+((i*53)%86);
-    const bx=((i*118-dist*0.45)%(scene.width+160)+(scene.width+160))%(scene.width+160)-80;
-    ctx.fillStyle=['#cbd5e1','#b6c4d6','#d7dee8'][i%3];
-    ctx.fillRect(bx,ROAD_Y-bh,bw,bh);
-    ctx.fillStyle='rgba(255,255,255,.75)';
-    for(let wy=ROAD_Y-bh+10;wy<ROAD_Y-12;wy+=16) for(let wx=bx+8;wx<bx+bw-10;wx+=15) ctx.fillRect(wx,wy,8,9);
-  }
-  // trees
-  for(let i=0;i<9;i++){
-    const tx=((i*165-dist*0.8)%(scene.width+120)+(scene.width+120))%(scene.width+120)-60;
-    ctx.fillStyle='#7c4a21'; ctx.fillRect(tx-3,ROAD_Y-34,6,34);
-    ctx.fillStyle='#2f9e44';
-    ctx.beginPath(); ctx.arc(tx,ROAD_Y-52,24,0,7); ctx.arc(tx-17,ROAD_Y-38,16,0,7); ctx.arc(tx+17,ROAD_Y-38,16,0,7); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(tx-8,ROAD_Y-60,12,0,7); ctx.fill();
-  }
-}
-function drawRoad(){
-  ctx.fillStyle='#475569'; ctx.fillRect(0,ROAD_Y,scene.width,scene.height-ROAD_Y);
-  const g=ctx.createLinearGradient(0,ROAD_Y,0,scene.height);
-  g.addColorStop(0,'rgba(255,255,255,.14)'); g.addColorStop(.25,'rgba(255,255,255,0)');
-  ctx.fillStyle=g; ctx.fillRect(0,ROAD_Y,scene.width,scene.height-ROAD_Y);
-  ctx.fillStyle='#f8fafc'; ctx.fillRect(0,ROAD_Y+3,scene.width,4);
-  // centre dashes
-  ctx.fillStyle='#fde68a';
-  const off=-(dist%110);
-  for(let x=off;x<scene.width;x+=110) ctx.fillRect(x,ROAD_Y+42,58,7);
-  // kerb stones
-  for(let x=-(dist%46);x<scene.width;x+=46){
-    ctx.fillStyle=((x+dist)/46)%2<1?'#e2e8f0':'#94a3b8';
-    ctx.fillRect(x,ROAD_Y-7,44,7);
-  }
-}
-function drawEvent(ev){
-  if(ev.type==='bump'){
-    // speed breaker mound with yellow/black stripes
-    ctx.save();
-    ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+8,64,17,0,Math.PI,0); ctx.closePath(); ctx.clip();
-    for(let i=-4;i<5;i++){ ctx.fillStyle=i%2?'#111827':'#fbbf24'; ctx.fillRect(ev.x+i*16-8,ROAD_Y-12,16,24); }
-    ctx.restore();
-    ctx.strokeStyle='rgba(15,23,42,.35)'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+8,64,17,0,Math.PI,0); ctx.stroke();
-  } else {
-    // pothole crater
-    ctx.fillStyle='#1e293b'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+10,58,13,0,0,7); ctx.fill();
-    ctx.fillStyle='#0f172a'; ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+11,42,9,0,0,7); ctx.fill();
-    ctx.strokeStyle='rgba(248,250,252,.5)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.ellipse(ev.x,ROAD_Y+10,58,13,0,Math.PI*1.05,Math.PI*1.75); ctx.stroke(); ctx.lineWidth=1;
-    ctx.fillStyle='#64748b';
-    [[-70,16],[-52,4],[64,15],[78,6],[40,20]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(ev.x+dx,ROAD_Y+dy,3.4,0,7);ctx.fill();});
-  }
-}
-function drawWheel(x,y,r){
-  ctx.fillStyle='#111827'; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
-  ctx.fillStyle='#1f2937'; ctx.beginPath(); ctx.arc(x,y,r*0.82,0,7); ctx.fill();
-  const rim=ctx.createRadialGradient(x-4,y-4,2,x,y,r*0.58);
-  rim.addColorStop(0,'#f8fafc'); rim.addColorStop(1,'#94a3b8');
-  ctx.fillStyle=rim; ctx.beginPath(); ctx.arc(x,y,r*0.58,0,7); ctx.fill();
-  ctx.strokeStyle='#475569'; ctx.lineWidth=4;
-  for(let i=0;i<5;i++){
-    const a=wheelRot+i*Math.PI*2/5;
-    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(a)*r*0.52,y+Math.sin(a)*r*0.52); ctx.stroke();
-  }
-  ctx.fillStyle='#334155'; ctx.beginPath(); ctx.arc(x,y,r*0.16,0,7); ctx.fill();
-}
-function drawCar(){
-  const y = ROAD_Y - 6 + carBounce;
-  // shadow
-  ctx.fillStyle='rgba(15,23,42,.32)';
-  ctx.beginPath(); ctx.ellipse(CAR_X+8,ROAD_Y+16,196,15,0,0,7); ctx.fill();
-  ctx.save(); ctx.translate(CAR_X,y); ctx.rotate(carPitch);
-  // body — sleek SUV/hatch silhouette
-  const body=ctx.createLinearGradient(0,-118,0,0);
-  body.addColorStop(0,'#fb923c'); body.addColorStop(.45,'#ea580c'); body.addColorStop(1,'#c2410c');
-  ctx.fillStyle=body;
-  ctx.beginPath();
-  ctx.moveTo(-188,-16);
-  ctx.quadraticCurveTo(-196,-44,-178,-56);          // rear
-  ctx.quadraticCurveTo(-150,-64,-118,-68);
-  ctx.quadraticCurveTo(-96,-104,-52,-112);           // roof rear slope
-  ctx.quadraticCurveTo(6,-120,58,-112);              // roof
-  ctx.quadraticCurveTo(112,-102,142,-70);            // windshield slope
-  ctx.quadraticCurveTo(188,-62,198,-40);             // bonnet
-  ctx.quadraticCurveTo(204,-18,192,-12);
-  ctx.lineTo(150,-10);
-  ctx.arc(112,-10,40,0,Math.PI,true);                // front wheel arch
-  ctx.lineTo(-66,-10);
-  ctx.arc(-104,-10,40,0,Math.PI,true);               // rear wheel arch
-  ctx.closePath(); ctx.fill();
-  // gloss sweep
-  ctx.fillStyle='rgba(255,255,255,.20)';
-  ctx.beginPath();
-  ctx.moveTo(-170,-58); ctx.quadraticCurveTo(-60,-76,60,-74); ctx.quadraticCurveTo(150,-70,186,-44);
-  ctx.quadraticCurveTo(90,-58,-40,-56); ctx.quadraticCurveTo(-130,-54,-170,-58); ctx.fill();
-  // glasshouse
-  const glass=ctx.createLinearGradient(0,-112,0,-66);
-  glass.addColorStop(0,'#bae6fd'); glass.addColorStop(1,'#1e3a5f');
-  ctx.fillStyle=glass;
-  ctx.beginPath();
-  ctx.moveTo(-104,-70); ctx.quadraticCurveTo(-84,-100,-48,-106);
-  ctx.lineTo(-14,-107); ctx.lineTo(-14,-70); ctx.closePath(); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-4,-107); ctx.lineTo(52,-105); ctx.quadraticCurveTo(96,-97,122,-70);
-  ctx.lineTo(-4,-70); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.45)';
-  ctx.beginPath(); ctx.moveTo(8,-105); ctx.lineTo(34,-104); ctx.lineTo(6,-70); ctx.lineTo(-4,-70); ctx.closePath(); ctx.fill();
-  // details: handles, crease, lights, grille, mirror
-  ctx.strokeStyle='rgba(124,45,18,.55)'; ctx.lineWidth=2.4;
-  ctx.beginPath(); ctx.moveTo(-176,-44); ctx.quadraticCurveTo(0,-34,190,-40); ctx.stroke(); ctx.lineWidth=1;
-  ctx.fillStyle='#7c2d12';
-  ctx.fillRect(-58,-62,26,5); ctx.fillRect(38,-62,26,5);
-  ctx.fillStyle='#fde68a'; ctx.beginPath(); ctx.ellipse(190,-46,13,6,-.25,0,7); ctx.fill();
-  ctx.fillStyle='rgba(253,230,138,.35)'; ctx.beginPath(); ctx.moveTo(200,-50); ctx.lineTo(286,-30); ctx.lineTo(286,-8); ctx.lineTo(200,-38); ctx.fill();
-  ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.ellipse(-186,-48,8,6,.2,0,7); ctx.fill();
-  ctx.fillStyle='#9a3412'; ctx.beginPath(); ctx.ellipse(126,-72,13,7,-.3,0,7); ctx.fill();
-  ctx.fillStyle='#111827'; ctx.fillRect(168,-24,30,9);
-  ctx.restore();
-  drawWheel(CAR_X-104, ROAD_Y-4+carBounce*0.35, 37);
-  drawWheel(CAR_X+112, ROAD_Y-4+carBounce*0.35, 37);
-}
-function drawScope(){
-  const w=scope.width,h=scope.height;
-  sctx.fillStyle='#0b1220'; sctx.fillRect(0,0,w,h);
-  sctx.strokeStyle='rgba(148,163,184,.22)';
-  for(let y=17;y<h;y+=17){sctx.beginPath();sctx.moveTo(0,y);sctx.lineTo(w,y);sctx.stroke();}
-  const line=(data,min,max,color)=>{
-    sctx.strokeStyle=color; sctx.lineWidth=2.2; sctx.beginPath();
-    data.forEach((v,i)=>{
-      const x=i/(data.length-1)*w, y=h-((v-min)/(max-min))*h;
-      i?sctx.lineTo(x,y):sctx.moveTo(x,y);
-    }); sctx.stroke(); sctx.lineWidth=1;
-  };
-  line(accHist,2,19,'#38bdf8');
-  line(gyroHist,-0.9,0.9,'#fbbf24');
-}
-let prev=performance.now(), sensorPhase=0;
-function frame(now){
-  const dt=Math.min(0.05,(now-prev)/1000); prev=now;
-  const pxPerSec=speedKmh*7.2;
-  dist+=pxPerSec*dt; wheelRot+=pxPerSec*dt/37;
-  if(auto && now-lastEvent>3400){ lastEvent=now; spawnEvent(Math.random()<0.5?'bump':'pothole'); }
-  // physics: bounce when event under wheels
-  let targetBounce=0,targetPitch=0,accSpike=0,gyroSpike=0;
-  events=events.filter(ev=>ev.x>-140);
-  events.forEach(ev=>{
-    ev.x-=pxPerSec*dt;
-    const front=ev.x-(CAR_X+112), rear=ev.x-(CAR_X-104);
-    const lift=d=>Math.exp(-(d*d)/(2*46*46));
-    if(ev.type==='bump'){
-      targetBounce-=13*lift(front)+10*lift(rear);
-      targetPitch+=0.035*(lift(front)-lift(rear));
-      accSpike+=3.1*Math.max(lift(front),lift(rear));
-      gyroSpike+=0.36*(lift(front)-lift(rear));
-    }else{
-      targetBounce+=11*lift(front)+8*lift(rear);
-      targetPitch-=0.045*(lift(front)-lift(rear));
-      accSpike+=-3.6*lift(front-26)+5.6*lift(front+8);
-      gyroSpike-=0.4*(lift(front)-lift(rear));
-    }
-    if(!ev.hit && Math.abs(front)<30){ ev.hit=true; flashAlert(ev.type); predict(ev.type); }
-  });
-  carBounce+=(targetBounce-carBounce)*Math.min(1,dt*13);
-  carPitch+=(targetPitch-carPitch)*Math.min(1,dt*11);
-  sensorPhase+=dt*60;
-  const acc=9.81+Math.sin(sensorPhase*0.9)*0.14+(Math.random()-0.5)*0.22+accSpike;
-  const gyro=Math.sin(sensorPhase*0.6)*0.02+(Math.random()-0.5)*0.03+gyroSpike;
-  accHist.push(acc); accHist.shift(); gyroHist.push(gyro); gyroHist.shift();
-  document.getElementById('hudAcc').textContent=acc.toFixed(2);
-  document.getElementById('hudGyro').textContent=gyro.toFixed(2);
-  ctx.clearRect(0,0,scene.width,scene.height);
-  drawSky(); drawRoad(); events.forEach(drawEvent); drawCar(); drawScope();
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-predict('normal');
-
-/* ---- backend status + CSV ---- */
-fetch(API+'/api/health').then(r=>r.json()).then(d=>{
-  const pill=document.getElementById('apiPill');
-  pill.textContent='● Backend live · Random Forest demo';
-  pill.classList.remove('off');
-}).catch(()=>{ document.getElementById('apiPill').textContent='● Backend waking up (free tier)'; });
-
-const drop=document.getElementById('drop'), file=document.getElementById('file');
-drop.onclick=()=>file.click();
-drop.ondragover=e=>{e.preventDefault();drop.style.borderColor='#ea580c';};
-drop.ondrop=e=>{e.preventDefault(); if(e.dataTransfer.files[0]) analyze(e.dataTransfer.files[0]);};
-file.onchange=()=>{ if(file.files[0]) analyze(file.files[0]); };
-async function analyze(f){
-  const out=document.getElementById('csvOut');
-  out.style.display='block'; out.textContent='Analyzing '+f.name+' …';
-  const fd=new FormData(); fd.append('file',f);
-  try{
-    const r=await fetch(API+'/api/analyze-csv',{method:'POST',body:fd});
-    const d=await r.json();
-    if(!r.ok) throw new Error(d.error||'failed');
-    out.textContent=`Rows: ${d.rows} · Windows: ${d.windows_analyzed}\n`+
-      Object.entries(d.summary).map(([k,v])=>`${k}: ${v} windows`).join('\n')+
-      `\n(demo model — synthetic training data)`;
-  }catch(e){ out.textContent='Error: '+e.message+'\nBackend may still be waking up — try again in a minute.'; }
-}
-function downloadSample(){ window.open(API+'/api/sample-csv','_blank'); }
+const API="https://roadsense-api-gp73.onrender.com";
+let speedKmh=42,auto=true,backendLive=false;
+document.getElementById('speed').addEventListener('input',e=>{speedKmh=+e.target.value;speedVal.textContent=speedKmh;hudSpeed.textContent=speedKmh;});
+function toggleAuto(){auto=!auto;autoBtn.textContent='Auto-drive: '+(auto?'ON':'OFF');}
+function flashAlert(type){const b=document.getElementById('alertBox');b.className='alert'+(type==='normal'?'':' '+type);b.textContent=type==='normal'?'✓ Normal Road':type==='bump'?'▲ Speed Breaker ahead':'⚠ Pothole ahead';if(type!=='normal')setTimeout(()=>flashAlert('normal'),2800);}
+/* backend wake/status with elapsed + retry */
+(async()=>{const pill=document.getElementById('apiPill'),t0=Date.now();
+ const tick=setInterval(()=>{if(!backendLive)pill.textContent='● Waking backend… '+Math.round((Date.now()-t0)/1000)+'s (free server)';},500);
+ for(let i=0;i<24&&!backendLive;i++){try{const c=new AbortController();setTimeout(()=>c.abort(),20000);
+   const r=await fetch(API+'/api/health',{signal:c.signal});if(r.ok){backendLive=true;clearInterval(tick);pill.textContent='● Backend live · Random Forest demo';pill.className='pill live';break;}}catch(e){}
+   await new Promise(r=>setTimeout(r,4000));}
+ if(!backendLive){clearInterval(tick);pill.textContent='● Backend slow — local demo estimate';pill.className='pill off';}})();
+function synthSamples(type){const out=[],g=()=>(Math.random()+Math.random()+Math.random()-1.5)*0.22;
+ for(let i=0;i<100;i++){const t=i/100;let az=9.81+g(),ax=g()*.7,ay=g()*.7,gx=g()*.15,gy=g()*.15,gz=g()*.1;
+  if(type==='bump'){az+=3.2*Math.exp(-((t-.5)**2)/(2*.13**2))-1.4*Math.exp(-((t-.78)**2)/(2*.13**2));gy+=.38*Math.sin(2*Math.PI*(t-.5)/.55)*Math.exp(-((t-.5)**2)/.08);}
+  else if(type==='pothole'){az-=3.8*Math.exp(-((t-.5)**2)/(2*.035**2));az+=6*Math.exp(-((t-.61)**2)/(2*.028**2));ax+=Math.exp(-((t-.61)**2)/(2*.04**2));gx+=.5*Math.sin(2*Math.PI*(t-.5)/.3)*Math.exp(-((t-.55)**2)/.03);}
+  out.push({acc_x:+ax.toFixed(4),acc_y:+ay.toFixed(4),acc_z:+az.toFixed(4),gyro_x:+gx.toFixed(4),gyro_y:+gy.toFixed(4),gyro_z:+gz.toFixed(4)});}return out;}
+async function predict(type){try{const c=new AbortController();setTimeout(()=>c.abort(),75000);
+  const r=await fetch(API+'/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({samples:synthSamples(type)}),signal:c.signal});
+  if(!r.ok)throw 0;showPrediction(await r.json(),'Live backend · Random Forest demo model');}
+ catch(e){const p=type==='normal'?{'Normal Road':88,'Bump':8,'Pothole':4}:type==='bump'?{'Normal Road':9,'Bump':84,'Pothole':7}:{'Normal Road':5,'Bump':11,'Pothole':84};
+  showPrediction({prediction:Object.keys(p).reduce((a,b)=>p[a]>p[b]?a:b),confidence:Math.max(...Object.values(p)),probabilities:p},'Backend waking up — local demo estimate');}}
+function showPrediction(res,src){predLabel.textContent=res.prediction;predConf.textContent='confidence '+res.confidence+'%';predSource.textContent=src;
+ const col={'Normal Road':'#34d399','Bump':'#fbbf24','Pothole':'#f87171'};
+ bars.innerHTML=Object.entries(res.probabilities).map(([k,v])=>`<div class="bar-row"><span>${k}</span><div class="track"><div class="fill" style="background:${col[k]};width:${v}%"></div></div><span>${v}%</span></div>`).join('');}
+const drop=document.getElementById('drop'),file=document.getElementById('file');
+drop.onclick=()=>file.click();drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files[0])analyze(e.dataTransfer.files[0]);};
+file.onchange=()=>file.files[0]&&analyze(file.files[0]);
+async function analyze(f){const out=document.getElementById('csvOut');out.style.display='block';out.textContent='Analyzing '+f.name+' … (backend may take ~1 min to wake)';
+ const fd=new FormData();fd.append('file',f);
+ try{const r=await fetch(API+'/api/analyze-csv',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw new Error(d.error||'failed');
+  out.textContent=`Rows: ${d.rows} · Windows: ${d.windows_analyzed}\n`+Object.entries(d.summary).map(([k,v])=>`${k}: ${v} windows`).join('\n')+`\n(demo model — synthetic training data)`;}
+ catch(e){out.textContent='Error: '+e.message+'\nBackend may still be waking — try again in a minute.';}}
+function downloadSample(){window.open(API+'/api/sample-csv','_blank');}
 </script>
-</body>
-</html>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+const canvas=document.getElementById('gl'),stage=canvas.parentElement;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb8d8);scene.fog=new THREE.Fog(0xa8c6de,55,150);
+const camera=new THREE.PerspectiveCamera(42,2,.1,400);camera.position.set(7.2,2.7,8.2);
+const controls=new OrbitControls(camera,canvas);controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06;
+controls.minDistance=6;controls.maxDistance=26;controls.maxPolarAngle=Math.PI*.52;controls.enablePan=false;
+window.setView=v=>{const p={front:[0,2.1,-11],side:[12.5,2.3,0],rear:[0,2.6,11],top:[0,16,.01]}[v];camera.position.set(...p);controls.target.set(0,1,0);};
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x3a4a3a,1.15));
+const sun=new THREE.DirectionalLight(0xfff2d9,2.6);sun.position.set(18,26,12);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xbcd7ff,.55);fill.position.set(-14,8,-10);scene.add(fill);
+/* sky dome gradient */
+const skyGeo=new THREE.SphereGeometry(220,24,12),skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vP;void main(){float h=normalize(vP).y*.5+.5;vec3 c=mix(vec3(.86,.92,.97),vec3(.28,.52,.78),pow(max(h,0.),.75));c=mix(vec3(.98,.90,.78),c,smoothstep(0.,.22,h));gl_FragColor=vec4(c,1.);}'});
+scene.add(new THREE.Mesh(skyGeo,skyMat));
+/* road with moving markings */
+function roadTexture(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+ x.fillStyle='#2e3440';x.fillRect(0,0,512,512);
+ for(let i=0;i<9000;i++){x.fillStyle=`rgba(${140+Math.random()*80|0},${150+Math.random()*80|0},${165+Math.random()*80|0},${Math.random()*.16})`;x.fillRect(Math.random()*512,Math.random()*512,1.6,1.6);}
+ x.fillStyle='#e8edf2';x.fillRect(18,0,7,512);x.fillRect(487,0,7,512);
+ x.fillStyle='#f5c542';for(let y=0;y<512;y+=128)x.fillRect(250,y,12,72);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,18);t.anisotropy=8;return t;}
+const roadTex=roadTexture();
+const road=new THREE.Mesh(new THREE.PlaneGeometry(11,220),new THREE.MeshStandardMaterial({map:roadTex,roughness:.94}));
+road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road);
+const grassMat=new THREE.MeshStandardMaterial({color:0x4a7c4e,roughness:1});
+[-1,1].forEach(s=>{const g=new THREE.Mesh(new THREE.PlaneGeometry(90,220),grassMat);g.rotation.x=-Math.PI/2;g.position.set(s*50.5,-.02,0);g.receiveShadow=true;scene.add(g);
+ const kerb=new THREE.Mesh(new THREE.BoxGeometry(.55,.16,220),new THREE.MeshStandardMaterial({color:0xb9c2cc,roughness:.9}));kerb.position.set(s*5.75,.08,0);kerb.receiveShadow=true;scene.add(kerb);});
+/* realistic-ish buildings: glass towers with window texture */
+function buildingTexture(hue){const c=document.createElement('canvas');c.width=256;c.height=512;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,256,512);g.addColorStop(0,hue[0]);g.addColorStop(1,hue[1]);x.fillStyle=g;x.fillRect(0,0,256,512);
+ for(let r=0;r<22;r++)for(let col=0;col<8;col++){const lit=Math.random()<.28;
+  x.fillStyle=lit?'rgba(255,224,150,.92)':`rgba(${165+Math.random()*70|0},${195+Math.random()*50|0},${225+Math.random()*30|0},${.55+Math.random()*.4})`;
+  x.fillRect(14+col*29,14+r*22,20,14);}
+ const t=new THREE.CanvasTexture(c);return t;}
+const bTex=[buildingTexture(['#5b7a99','#2c4258']),buildingTexture(['#8a94a6','#4a5568']),buildingTexture(['#6b8cae','#33475e']),buildingTexture(['#9aa3ad','#5b6572'])];
+const movers=[];
+for(let i=0;i<34;i++){const s=i%2?1:-1,h=7+((i*37)%19),w=5+((i*23)%5),d=5+((i*17)%4);
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({map:bTex[i%4],roughness:.35,metalness:.35}));
+ m.position.set(s*(17+((i*29)%14)),h/2,-105+((i*13)%210));m.castShadow=true;m.receiveShadow=true;scene.add(m);movers.push(m);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.25,.28,d+.25),new THREE.MeshStandardMaterial({color:0x2b3442,roughness:.9}));
+ roof.position.set(m.position.x,h+.14,m.position.z);scene.add(roof);movers.push(roof);}
+/* trees: trunk + layered foliage spheres */
+const trunkMat=new THREE.MeshStandardMaterial({color:0x5b4632,roughness:1});
+const leafMats=[0x2e6b34,0x3a7d3c,0x2a5d2e,0x478a42].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+for(let i=0;i<44;i++){const s=i%2?1:-1,tree=new THREE.Group(),sc=.85+((i*31)%50)/70;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.17,1.7,7),trunkMat);trunk.position.y=.85;trunk.castShadow=true;tree.add(trunk);
+ [[0,2.45,0,1.05],[-.62,2.0,.18,.72],[.6,2.05,-.15,.76],[.08,3.05,-.1,.68]].forEach((p,j)=>{
+  const f=new THREE.Mesh(new THREE.IcosahedronGeometry(p[3],2),leafMats[(i+j)%4]);f.position.set(p[0],p[1],p[2]);f.castShadow=true;tree.add(f);});
+ tree.scale.setScalar(sc);tree.position.set(s*(10.5+((i*19)%6)),0,-105+((i*11)%210));scene.add(tree);movers.push(tree);}
+/* street lights */
+const poleMat=new THREE.MeshStandardMaterial({color:0x3c4654,roughness:.5,metalness:.7});
+for(let i=0;i<16;i++){const s=i%2?1:-1,g=new THREE.Group();
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,5.4,8),poleMat);pole.position.y=2.7;pole.castShadow=true;g.add(pole);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.7,8),poleMat);arm.rotation.z=Math.PI/2;arm.position.set(-s*.8,5.35,0);g.add(arm);
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.75,.09,.24),new THREE.MeshStandardMaterial({color:0x222a35,emissive:0xffedb8,emissiveIntensity:.55}));
+ lamp.position.set(-s*1.55,5.32,0);g.add(lamp);g.position.set(s*6.4,0,-100+i*13);scene.add(g);movers.push(g);}
+/* ===== BE 6-inspired premium electric SUV (original model) ===== */
+const carRig=new THREE.Group();carRig.rotation.y=Math.PI/2;scene.add(carRig);const car=new THREE.Group();carRig.add(car);
+const paint=new THREE.MeshPhysicalMaterial({color:0x1f6b4a,metalness:.55,roughness:.24,clearcoat:1,clearcoatRoughness:.12});
+const paint2=new THREE.MeshPhysicalMaterial({color:0x17573d,metalness:.6,roughness:.34,clearcoat:.9});
+const glass=new THREE.MeshPhysicalMaterial({color:0x0b1622,metalness:.9,roughness:.08,clearcoat:1});
+const black=new THREE.MeshStandardMaterial({color:0x11151c,roughness:.55,metalness:.35});
+const chrome=new THREE.MeshStandardMaterial({color:0xd7dee8,roughness:.18,metalness:.95});
+function extrude(points,depth,mat,bevel=.07){const sh=new THREE.Shape();sh.moveTo(points[0][0],points[0][1]);
+ for(let i=1;i<points.length;i++){const p=points[i];if(p.length===2)sh.lineTo(p[0],p[1]);else sh.quadraticCurveTo(p[0],p[1],p[2],p[3]);}
+ const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,steps:1});
+ geo.translate(0,0,-depth/2);const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;return m;}
+/* lower body: coupe-SUV silhouette, nose +X */
+const body=extrude([[-2.32,.42],[-2.42,.78,-2.36,1.02],[-1.9,1.12],[-.4,1.16],[1.15,1.12],[1.95,1.02,2.34,.86],[2.44,.62,2.4,.44],[1.9,.36],[-1.85,.36]],1.72,paint,.09);car.add(body);
+/* cabin glasshouse, sloping coupe roof */
+const cabin=extrude([[-1.72,1.08],[-1.15,1.52,-.45,1.62],[.42,1.62],[1.02,1.5,1.42,1.1]],1.46,glass,.07);car.add(cabin);
+/* roof panel + pillars */
+const roof=new THREE.Mesh(new RoundedBoxGeometry(1.55,.07,1.42,3,.03),paint2);roof.position.set(-.08,1.65,0);roof.castShadow=true;car.add(roof);
+[-.72,.72].forEach(z=>{const skirt=new THREE.Mesh(new RoundedBoxGeometry(3.3,.17,.09,2,.04),black);skirt.position.set(0,.36,z*1.22);car.add(skirt);
+ const crease=new THREE.Mesh(new THREE.BoxGeometry(3.5,.035,.02),chrome);crease.position.set(-.05,.86,z*1.29);car.add(crease);
+ const handle1=new THREE.Mesh(new RoundedBoxGeometry(.34,.045,.03,2,.02),chrome);handle1.position.set(-.72,1.0,z*1.29);car.add(handle1);
+ const handle2=handle1.clone();handle2.position.x=.48;car.add(handle2);
+ const mirror=new THREE.Group();const stalk=new THREE.Mesh(new THREE.BoxGeometry(.16,.04,.16),black);mirror.add(stalk);
+ const cap=new THREE.Mesh(new RoundedBoxGeometry(.24,.15,.1,3,.04),paint);cap.position.set(-.02,.09,z>0?.13:-.13);cap.castShadow=true;mirror.add(cap);
+ mirror.position.set(1.02,1.22,z*1.24);car.add(mirror);});
+/* front: closed EV grille, full-width LED DRL, C-shaped lamps, bumper intake */
+const ledMat=new THREE.MeshStandardMaterial({color:0xe8fbff,emissive:0xbfefff,emissiveIntensity:2.4});
+const drl=new THREE.Mesh(new RoundedBoxGeometry(.07,.07,1.62,2,.03),ledMat);drl.position.set(2.43,.96,0);car.add(drl);
+[-.62,.62].forEach(z=>{const lamp=new THREE.Mesh(new RoundedBoxGeometry(.09,.3,.2,2,.04),ledMat);lamp.position.set(2.42,.72,z);car.add(lamp);
+ const fog=new THREE.Mesh(new RoundedBoxGeometry(.06,.06,.34,2,.02),ledMat);fog.position.set(2.43,.47,z*.72);car.add(fog);});
+const grille=new THREE.Mesh(new RoundedBoxGeometry(.06,.34,1.34,2,.03),black);grille.position.set(2.43,.66,0);car.add(grille);
+for(let i=-4;i<=4;i++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.02,.3,.035),chrome);slat.position.set(2.47,.66,i*.14);car.add(slat);}
+const badge=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.04,28),chrome);badge.rotation.z=Math.PI/2;badge.position.set(2.48,.88,0);car.add(badge);
+const plateF=new THREE.Mesh(new RoundedBoxGeometry(.04,.2,.72,2,.02),new THREE.MeshStandardMaterial({color:0xf4f7fa,roughness:.4}));plateF.position.set(2.46,.4,0);car.add(plateF);
+/* rear: full-width LED bar, spoiler, diffuser */
+const tailMat=new THREE.MeshStandardMaterial({color:0xffd7d7,emissive:0xff2233,emissiveIntensity:2.2});
+const tail=new THREE.Mesh(new RoundedBoxGeometry(.07,.08,1.62,2,.03),tailMat);tail.position.set(-2.43,1.0,0);car.add(tail);
+[-.62,.62].forEach(z=>{const tl=new THREE.Mesh(new RoundedBoxGeometry(.08,.26,.18,2,.04),tailMat);tl.position.set(-2.42,.8,z);car.add(tl);});
+const spoiler=new THREE.Mesh(new RoundedBoxGeometry(.42,.06,1.45,2,.03),black);spoiler.position.set(-1.78,1.56,0);spoiler.rotation.z=.16;spoiler.castShadow=true;car.add(spoiler);
+const diffuser=new THREE.Mesh(new RoundedBoxGeometry(.12,.24,1.55,2,.03),black);diffuser.position.set(-2.4,.42,0);car.add(diffuser);
+for(let i=-3;i<=3;i++){const fin=new THREE.Mesh(new THREE.BoxGeometry(.16,.2,.035),chrome);fin.position.set(-2.46,.4,i*.2);car.add(fin);}
+const plateR=plateF.clone();plateR.position.set(-2.46,.68,0);car.add(plateR);
+/* wheel arches cladding */
+const wheels=[];
+function wheel(x,z){const g=new THREE.Group();
+ const tyre=new THREE.Mesh(new THREE.TorusGeometry(.34,.145,18,40),new THREE.MeshStandardMaterial({color:0x14181f,roughness:.92}));
+ tyre.castShadow=true;g.add(tyre);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.2,28),new THREE.MeshStandardMaterial({color:0x2a313c,roughness:.3,metalness:.85}));
+ rim.rotation.x=Math.PI/2;g.add(rim);
+ for(let i=0;i<5;i++){const spoke=new THREE.Mesh(new RoundedBoxGeometry(.1,.58,.22,2,.03),chrome);
+  spoke.rotation.z=i*Math.PI*2/5;g.add(spoke);}
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.24,18),black);hub.rotation.x=Math.PI/2;g.add(hub);
+ g.position.set(x,.485,z);car.add(g);wheels.push(g);
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(.53,.075,10,28,Math.PI),black);
+ arch.position.set(x,.5,z>0?.9:-.9);if(z<0)arch.rotation.y=Math.PI;car.add(arch);return g;}
+wheel(1.52,.88);wheel(1.52,-.88);wheel(-1.52,.88);wheel(-1.52,-.88);
+car.position.y=0;
+/* events: speed breaker + pothole meshes approaching */
+const events=[];let lastEvent=0;
+function makeEvent(type){const g=new THREE.Group();
+ if(type==='bump'){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
+  for(let i=0;i<8;i++){x.fillStyle=i%2?'#151a22':'#f5c542';x.fillRect(i*32,0,32,64);}
+  const tex=new THREE.CanvasTexture(c);
+  const mound=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,3.4,24,1,false,0,Math.PI),
+   new THREE.MeshStandardMaterial({map:tex,roughness:.8}));
+  mound.rotation.z=Math.PI/2;mound.rotation.y=Math.PI/2;mound.scale.y=.34;mound.position.y=.02;mound.castShadow=true;mound.receiveShadow=true;g.add(mound);}
+ else{const hole=new THREE.Mesh(new THREE.CircleGeometry(.78,28),new THREE.MeshStandardMaterial({color:0x0c0f14,roughness:1}));
+  hole.rotation.x=-Math.PI/2;hole.scale.set(1.35,.8,1);hole.position.y=.015;hole.receiveShadow=true;g.add(hole);
+  const inner=new THREE.Mesh(new THREE.CircleGeometry(.5,24),new THREE.MeshBasicMaterial({color:0x02040a}));
+  inner.rotation.x=-Math.PI/2;inner.scale.set(1.35,.8,1);inner.position.y=.02;g.add(inner);
+  for(let i=0;i<14;i++){const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(.05+Math.random()*.06,0),
+   new THREE.MeshStandardMaterial({color:0x6b7684,roughness:1}));
+   const a=Math.random()*7;rock.position.set(Math.cos(a)*1.05,.04,Math.sin(a)*.68);rock.castShadow=true;g.add(rock);}}
+ g.position.set(0,0,-62);scene.add(g);return g;}
+window.spawnEvent=type=>{if(type==='normal'){flashAlert('normal');predict('normal');return;}
+ events.push({type,mesh:makeEvent(type),hit:false});};
+/* sensor scope */
+const scope=document.getElementById('scope'),sctx=scope.getContext('2d');
+let accHist=new Array(220).fill(9.81),gyroHist=new Array(220).fill(0);
+function drawScope(){const w=scope.width,h=scope.height;sctx.fillStyle='#050a12';sctx.fillRect(0,0,w,h);
+ sctx.strokeStyle='rgba(148,163,184,.2)';for(let y=17;y<h;y+=17){sctx.beginPath();sctx.moveTo(0,y);sctx.lineTo(w,y);sctx.stroke();}
+ const line=(d,min,max,col)=>{sctx.strokeStyle=col;sctx.lineWidth=2.2;sctx.beginPath();
+  d.forEach((v,i)=>{const x=i/(d.length-1)*w,y=h-((v-min)/(max-min))*h;i?sctx.lineTo(x,y):sctx.moveTo(x,y);});sctx.stroke();sctx.lineWidth=1;};
+ line(accHist,2,19,'#22d3ee');line(gyroHist,-.9,.9,'#fbbf24');}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(stage);resize();
+let prev=performance.now(),phase=0,bounce=0,pitch=0,roll=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev)/1000);prev=now;
+ const v=speedKmh/3.6; /* m/s */
+ roadTex.offset.y+=v*dt/ (220/18);
+ movers.forEach(m=>{m.position.z+=v*dt;if(m.position.z>112)m.position.z-=224;});
+ wheels.forEach(w=>w.rotation.z-=v*dt/.485);
+ if(auto&&now-lastEvent>4200){lastEvent=now;spawnEvent(Math.random()<.5?'bump':'pothole');}
+ let tB=0,tP=0,tR=0,accSpike=0,gyroSpike=0;
+ for(let i=events.length-1;i>=0;i--){const ev=events[i];ev.mesh.position.z+=v*dt;const z=ev.mesh.position.z;
+  const lift=c=>Math.exp(-((z-c)**2)/(2*.85*.85));
+  if(ev.type==='bump'){tB+=.17*Math.max(lift(1.52),lift(-1.52));tP+=.055*(lift(1.52)-lift(-1.52));accSpike+=3.1*Math.max(lift(1.52),lift(-1.52));gyroSpike+=.36*(lift(1.52)-lift(-1.52));}
+  else{tB-=.13*lift(1.52)+.09*lift(-1.52);tP-=.07*(lift(1.52)-lift(-1.52));tR=.05*lift(1.52);accSpike+=-3.6*lift(2.1)+5.6*lift(1.1);gyroSpike-=.4*(lift(1.52)-lift(-1.52));}
+  if(!ev.hit&&Math.abs(z-1.52)<.5){ev.hit=true;flashAlert(ev.type);predict(ev.type);}
+  if(z>26){scene.remove(ev.mesh);events.splice(i,1);}}
+ bounce+=(tB-bounce)*Math.min(1,dt*11);pitch+=(tP-pitch)*Math.min(1,dt*10);roll+=(tR-roll)*Math.min(1,dt*10);
+ car.position.y=bounce;car.rotation.z=pitch;car.rotation.x=roll;
+ phase+=dt*60;const acc=9.81+Math.sin(phase*.9)*.14+(Math.random()-.5)*.22+accSpike;
+ const gyro=Math.sin(phase*.6)*.02+(Math.random()-.5)*.03+gyroSpike;
+ accHist.push(acc);accHist.shift();gyroHist.push(gyro);gyroHist.shift();
+ hudAcc.textContent=acc.toFixed(2);hudGyro.textContent=gyro.toFixed(2);
+ drawScope();controls.update();renderer.render(scene,camera);}
+requestAnimationFrame(frame);predict('normal');
+</script></body></html>

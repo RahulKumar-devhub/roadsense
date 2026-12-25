@@ -15,7 +15,7 @@ best: **74.0% accuracy, 73.48% macro-F1**.
 ## Live demo
 
 - Frontend: https://rahulkumar-devhub.github.io/roadsense/
-- Backend API: https://roadsense-api.onrender.com/api/health
+- Backend API: https://roadsense-api-gp73.onrender.com/api/health
 
 > Honest note: the live API runs a **demonstration model** trained on
 > synthetic windows shaped like the real sensor signals. It is not trained
@@ -24,7 +24,7 @@ best: **74.0% accuracy, 73.48% macro-F1**.
 
 ## Structure
 
-- `frontend/index.html` — animated car simulation, live sensor oscilloscope,
+- `frontend/index.html` — interactive 3D electric-SUV simulation (Three.js, drag to rotate), live sensor oscilloscope,
   prediction card, CSV analyzer (GitHub Pages)
 - `backend/app.py` — Flask + scikit-learn Random Forest API (Render)
   - `GET /api/health`
