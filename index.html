@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta name="build" content="2026.12.25-v3">
 <title>RoadSense — 3D ML Road Surface Detection</title>
 <meta name="description" content="RoadSense detects normal road, speed breakers and potholes from smartphone inertial sensors using machine learning, with an interactive 3D electric SUV simulation.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%2365a30d%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>R</text></svg>">
@@ -38,23 +40,71 @@ label.slider{display:block;margin-top:18px;font-size:13px;font-weight:700;color:
 .how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:6px 0 34px}@media(max-width:900px){.how{grid-template-columns:1fr}}
 .step-num{width:34px;height:34px;border-radius:10px;background:rgba(132,204,22,.14);color:var(--lime);font-weight:900;display:grid;place-items:center;margin-bottom:10px}
 .note{font-size:12.5px;color:var(--muted);line-height:1.65;padding-bottom:46px}
+
+/* ===== v3: unmissable interactivity ===== */
+.hint{left:50%;bottom:58px;width:max-content;max-width:94%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;pointer-events:none;
+ background:rgba(4,20,10,.88);border:2px solid #84cc16;color:#ecfccb;padding:13px 22px;border-radius:999px;
+ font-size:17px;font-weight:900;letter-spacing:.01em;white-space:nowrap;z-index:6;
+ box-shadow:0 0 0 0 rgba(132,204,22,.65),0 16px 40px rgba(0,0,0,.5);animation:hintPulse 1.6s ease-in-out infinite;transition:opacity .5s,scale .5s}
+.hint .hand{display:inline-block;font-size:24px;animation:handSlide 1.6s ease-in-out infinite}
+.hint .arr{color:#a3e635;font-size:20px;animation:arrBlink 1.6s ease-in-out infinite}
+.hint small{display:block;font-size:11px;font-weight:700;color:#bef264;text-align:center}
+.hint.gone{opacity:0;scale:.8;animation:none}
+@keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(132,204,22,.65),0 16px 40px rgba(0,0,0,.5);transform:translateX(-50%) scale(1)}
+ 50%{box-shadow:0 0 0 16px rgba(132,204,22,0),0 16px 40px rgba(0,0,0,.5);transform:translateX(-50%) scale(1.06)}}
+@keyframes handSlide{0%,100%{transform:translateX(-9px) rotate(-8deg)}50%{transform:translateX(9px) rotate(8deg)}}
+@keyframes arrBlink{0%,100%{opacity:.35}50%{opacity:1}}
+.demo-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px;background:rgba(13,20,32,.9);
+ border:1.5px solid #365314;border-radius:15px;padding:12px 15px}
+.demo-bar .live-dot{width:11px;height:11px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:livePulse 1.4s infinite}
+@keyframes livePulse{70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.demo-bar .demo-label{font-weight:900;font-size:13px;letter-spacing:.08em;color:#bef264}
+.demo-step{font-weight:800;font-size:13.5px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted);transition:all .35s}
+.demo-step.on{color:#07130a;transform:scale(1.1)}
+.demo-step[data-step=normal].on{background:var(--green);border-color:var(--green)}
+.demo-step[data-step=bump].on{background:var(--amber);border-color:var(--amber)}
+.demo-step[data-step=pothole].on{background:var(--red);border-color:var(--red);color:#fff}
+.demo-arrow{color:var(--muted);font-weight:900}
+.demo-bar .demo-note{font-size:12px;color:var(--muted);font-weight:600;margin-left:auto}
+.btns button{position:relative}
+.btns button.active{outline:3px solid #fff;outline-offset:2px;transform:scale(1.06)}
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.build-footer{text-align:center;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700;color:#a3e635;
+ border-top:1px solid var(--line);padding:18px 0 40px;margin-top:6px}
+.build-footer span{color:var(--muted);font-weight:500}
+@media(max-width:640px){
+ .stage{height:500px}
+ .hud{gap:6px;max-width:62%}.hud div{font-size:10.5px;padding:6px 8px}
+ .alert{font-size:12.5px;padding:9px 12px;top:14px;right:10px}
+ .hint{font-size:15.5px;padding:10px 16px;bottom:64px;gap:8px;text-align:left}
+ .hint>span{white-space:nowrap}
+ .hint .arr{display:none}.hint small{font-size:10.5px}
+ .tag{display:none}.brand{font-size:19px}
+ .pill{font-size:11px;padding:7px 10px;max-width:46%;text-align:center;line-height:1.35}
+ .views{right:10px;bottom:12px}.views button{padding:10px 12px;font-size:12.5px}
+ .demo-bar .demo-note{margin-left:0;width:100%}
+ .btns button{flex:1 1 42%;padding:14px 10px}
+}
+@media(prefers-reduced-motion:reduce){.hint,.hint .hand,.hint .arr{animation:none}}
 </style>
-<script type="importmap">{"imports":{"three":"./assets/three.module.js","three/addons/":"./assets/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./assets/three.module.js?v=20261225v3","three/addons/":"./assets/addons/"}}</script>
 </head><body>
 <nav><div class="nav-in"><div class="logo">R</div><div><div class="brand">Road<span>Sense</span></div><div class="tag">Smartphone sensors · Machine learning · Safer roads</div></div><span class="pill" id="apiPill">● Waking backend… 0s</span></div></nav>
 <div class="wrap">
 <header class="hero"><h1>The road talks. <em>RoadSense listens.</em></h1>
 <p class="sub">A phone mounted in a car feels every bump and pothole through its accelerometer and gyroscope. RoadSense turns that vibration into a prediction — <b>Normal Road</b>, <b>Speed Breaker</b> or <b>Pothole</b> — using a Random Forest model. Drag the 3D electric SUV to see it from every angle while it drives.</p>
-<div class="stats"><div class="stat"><b>100 Hz</b><span>Sensor sampling</span></div><div class="stat"><b>46</b><span>Features per window</span></div><div class="stat"><b>74.0%</b><span>Random Forest accuracy*</span></div><div class="stat"><b>2,39,438</b><span>RoadSens-4M records*</span></div></div></header>
+<div class="stats"><div class="stat"><b data-count="100" data-suffix=" Hz">0 Hz</b><span>Sensor sampling</span></div><div class="stat"><b data-count="46">0</b><span>Features per window</span></div><div class="stat"><b data-count="74" data-decimals="1" data-suffix="%">0%</b><span>Random Forest accuracy*</span></div><div class="stat"><b data-count="239438" data-indian="1">0</b><span>RoadSens-4M records*</span></div></div></header>
 
 <section class="stage-wrap"><div class="stage">
 <canvas id="gl"></canvas>
-<div class="hud"><div>SPEED <b id="hudSpeed">42</b> km/h</div><div>ACC-Z <b id="hudAcc">9.81</b> m/s²</div><div>GYRO-Y <b id="hudGyro">0.00</b> rad/s</div></div>
+<div class="hud"><div>SPEED <b id="hudSpeed">42</b> km/h</div><div>ACC-Z <b id="hudAcc">9.81</b> m/s²</div><div>GYRO-Y <b id="hudGyro">0.00</b> rad/s</div><div>VIEW <b id="hudAngle">0°</b> ⟳</div></div>
 <div class="alert" id="alertBox">✓ Normal Road</div>
-<div class="hint">🖱 Drag to rotate · Scroll to zoom · Front / Side / Rear below</div>
+<div class="hint" id="dragHint"><span class="arr">←</span><span class="hand">👆</span><span>Drag to rotate<small>auto-rotating · touch-drag · pinch zoom</small></span><span class="arr">→</span></div>
 <div class="views"><button onclick="setView('front')">Front</button><button onclick="setView('side')">Side</button><button onclick="setView('rear')">Rear</button><button onclick="setView('top')">Top</button></div>
 </div>
-<div class="btns"><button class="b-normal" onclick="spawnEvent('normal')">▶ Smooth Road</button><button class="b-bump" onclick="spawnEvent('bump')">▲ Send a Speed Breaker</button><button class="b-pot" onclick="spawnEvent('pothole')">● Send a Pothole</button><button class="b-ghost" id="autoBtn" onclick="toggleAuto()">Auto-drive: ON</button></div>
+<div class="demo-bar" id="demoBar"><span class="live-dot"></span><span class="demo-label">AUTO DEMO</span><span class="demo-step on" data-step="normal">✓ Normal</span><span class="demo-arrow">→</span><span class="demo-step" data-step="bump">▲ Speed breaker</span><span class="demo-arrow">→</span><span class="demo-step" data-step="pothole">⚠ Pothole</span><span class="demo-note" id="demoNote">Playing by itself — tap any button or drag the car to take control</span></div>
+<div class="btns"><button class="b-normal" id="btn-normal" onclick="userSpawn('normal')">▶ Smooth Road</button><button class="b-bump" id="btn-bump" onclick="userSpawn('bump')">▲ Send a Speed Breaker</button><button class="b-pot" id="btn-pothole" onclick="userSpawn('pothole')">● Send a Pothole</button><button class="b-ghost" id="autoBtn" onclick="toggleAuto()">Auto demo: ON</button></div>
 </section>
 
 <main class="grid">
@@ -72,13 +122,29 @@ label.slider{display:block;margin-top:18px;font-size:13px;font-weight:700;color:
 <div class="card"><div class="step-num">3</div><h2>Honest demo</h2><p>Live API runs a demonstration model trained on synthetic windows shaped like the real signals. Report metrics come from the real dataset.</p></div>
 </section>
 <p class="note">* Accuracy and dataset size are from the RoadSense academic report (RoadSens-4M, Figshare). The live demo model is trained on synthetic demonstration data and is labelled as such by the API. 3D car is an original BE 6-inspired electric SUV model built in Three.js — not an official Mahindra model.</p>
+<footer class="build-footer">Build 2026.12.25-v3 <span>· auto-rotate + auto demo · RoadSense</span></footer>
 </div>
 
 <script>
 const API="https://roadsense-api-gp73.onrender.com";
-let speedKmh=42,auto=true,backendLive=false;
-document.getElementById('speed').addEventListener('input',e=>{speedKmh=+e.target.value;speedVal.textContent=speedKmh;hudSpeed.textContent=speedKmh;});
-function toggleAuto(){auto=!auto;autoBtn.textContent='Auto-drive: '+(auto?'ON':'OFF');}
+let speedKmh=42,auto=true,backendLive=false,userTookControl=false,demoStep=0,demoTimer=null;const DEMO_SEQ=['normal','bump','pothole'];
+document.getElementById('speed').addEventListener('input',e=>{speedKmh=+e.target.value;speedVal.textContent=speedKmh;hudSpeed.textContent=speedKmh;if(window.rsUserInteract)rsUserInteract();});
+function setDemoUI(type){document.querySelectorAll('.demo-step').forEach(el=>el.classList.toggle('on',el.dataset.step===type));
+ ['normal','bump','pothole'].forEach(t=>{const b=document.getElementById('btn-'+t);if(b)b.classList.toggle('active',t===type);});}
+function runDemoStep(){const type=DEMO_SEQ[demoStep%3];demoStep++;setDemoUI(type);
+ if(type==='normal'){flashAlert('normal');predict('normal');}
+ else{flashAlert(type);if(window.spawnEvent)spawnEvent(type,true);}}
+function startDemo(){stopDemoTimer();auto=true;autoBtn.textContent='Auto demo: ON';
+ demoNote.textContent='Playing by itself — tap any button or drag the car to take control';
+ runDemoStep();demoTimer=setInterval(runDemoStep,5000);}
+function stopDemoTimer(){if(demoTimer){clearInterval(demoTimer);demoTimer=null;}}
+function stopDemo(reason){if(!auto&&!demoTimer)return;auto=false;stopDemoTimer();
+ autoBtn.textContent='Auto demo: OFF — tap to restart';
+ demoNote.textContent=reason||'You took control — auto demo paused';}
+function toggleAuto(){if(auto){stopDemo('Auto demo off — you are in control');}else{userTookControl=false;startDemo();}}
+function userSpawn(type){userTookControl=true;stopDemo('You took control — auto demo paused');setDemoUI(type);spawnEvent(type);}
+window.rsUserInteract=function(){if(!userTookControl){userTookControl=true;stopDemo('You took control — auto demo paused');}
+ const h=document.getElementById('dragHint');if(h)h.classList.add('gone');};
 function flashAlert(type){const b=document.getElementById('alertBox');b.className='alert'+(type==='normal'?'':' '+type);b.textContent=type==='normal'?'✓ Normal Road':type==='bump'?'▲ Speed Breaker ahead':'⚠ Pothole ahead';if(type!=='normal')setTimeout(()=>flashAlert('normal'),2800);}
 /* backend wake/status with elapsed + retry */
 (async()=>{const pill=document.getElementById('apiPill'),t0=Date.now();
@@ -92,12 +158,20 @@ function synthSamples(type){const out=[],g=()=>(Math.random()+Math.random()+Math
   if(type==='bump'){az+=3.2*Math.exp(-((t-.5)**2)/(2*.13**2))-1.4*Math.exp(-((t-.78)**2)/(2*.13**2));gy+=.38*Math.sin(2*Math.PI*(t-.5)/.55)*Math.exp(-((t-.5)**2)/.08);}
   else if(type==='pothole'){az-=3.8*Math.exp(-((t-.5)**2)/(2*.035**2));az+=6*Math.exp(-((t-.61)**2)/(2*.028**2));ax+=Math.exp(-((t-.61)**2)/(2*.04**2));gx+=.5*Math.sin(2*Math.PI*(t-.5)/.3)*Math.exp(-((t-.55)**2)/.03);}
   out.push({acc_x:+ax.toFixed(4),acc_y:+ay.toFixed(4),acc_z:+az.toFixed(4),gyro_x:+gx.toFixed(4),gyro_y:+gy.toFixed(4),gyro_z:+gz.toFixed(4)});}return out;}
-async function predict(type){try{const c=new AbortController();setTimeout(()=>c.abort(),75000);
+let predictSeq=0;
+async function predict(type){const seq=++predictSeq;
+ /* instant local estimate so the demo never looks frozen while the free backend wakes */
+ const p=type==='normal'?{'Normal Road':88,'Bump':8,'Pothole':4}:type==='bump'?{'Normal Road':9,'Bump':84,'Pothole':7}:{'Normal Road':5,'Bump':11,'Pothole':84};
+ showPrediction({prediction:Object.keys(p).reduce((a,b)=>p[a]>p[b]?a:b),confidence:Math.max(...Object.values(p)),probabilities:p},
+  backendLive?'Live demo estimate \u2014 backend confirming\u2026':'Live demo estimate \u2014 backend waking up\u2026');
+ try{const c=new AbortController();setTimeout(()=>c.abort(),75000);
   const r=await fetch(API+'/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({samples:synthSamples(type)}),signal:c.signal});
-  if(!r.ok)throw 0;showPrediction(await r.json(),'Live backend · Random Forest demo model');}
- catch(e){const p=type==='normal'?{'Normal Road':88,'Bump':8,'Pothole':4}:type==='bump'?{'Normal Road':9,'Bump':84,'Pothole':7}:{'Normal Road':5,'Bump':11,'Pothole':84};
-  showPrediction({prediction:Object.keys(p).reduce((a,b)=>p[a]>p[b]?a:b),confidence:Math.max(...Object.values(p)),probabilities:p},'Backend waking up — local demo estimate');}}
-function showPrediction(res,src){predLabel.textContent=res.prediction;predConf.textContent='confidence '+res.confidence+'%';predSource.textContent=src;
+  if(!r.ok)throw 0;const res=await r.json();
+  if(seq===predictSeq)showPrediction(res,'Live backend \u00b7 Random Forest demo model');}
+ catch(e){/* local estimate already on screen */}}
+function showPrediction(res,src){predLabel.textContent=res.prediction;predSource.textContent=src;
+ const target=+res.confidence,t0=performance.now();
+ (function tickC(now){const k=Math.min(1,(now-t0)/650);predConf.textContent='confidence '+Math.round(target*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(tickC);})(t0);
  const col={'Normal Road':'#34d399','Bump':'#fbbf24','Pothole':'#f87171'};
  bars.innerHTML=Object.entries(res.probabilities).map(([k,v])=>`<div class="bar-row"><span>${k}</span><div class="track"><div class="fill" style="background:${col[k]};width:${v}%"></div></div><span>${v}%</span></div>`).join('');}
 const drop=document.getElementById('drop'),file=document.getElementById('file');
@@ -109,6 +183,17 @@ async function analyze(f){const out=document.getElementById('csvOut');out.style.
   out.textContent=`Rows: ${d.rows} · Windows: ${d.windows_analyzed}\n`+Object.entries(d.summary).map(([k,v])=>`${k}: ${v} windows`).join('\n')+`\n(demo model — synthetic training data)`;}
  catch(e){out.textContent='Error: '+e.message+'\nBackend may still be waking — try again in a minute.';}}
 function downloadSample(){window.open(API+'/api/sample-csv','_blank');}
+/* animated counters */
+document.querySelectorAll('[data-count]').forEach(el=>{const target=+el.dataset.count,dec=+(el.dataset.decimals||0),suf=el.dataset.suffix||'',t0=performance.now();
+ const fmt=v=>el.dataset.indian?Math.round(v).toLocaleString('en-IN'):v.toFixed(dec);
+ (function tick(now){const k=Math.min(1,(now-t0)/1600);el.textContent=fmt(target*(1-Math.pow(1-k,3)))+suf;if(k<1)requestAnimationFrame(tick);})(t0);});
+/* scroll reveals */
+const revealEls=document.querySelectorAll('.card,.stat,.demo-bar,.btns');
+revealEls.forEach((el,i)=>{el.classList.add('reveal');el.style.transitionDelay=(i%3)*90+'ms';});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.1});
+revealEls.forEach(el=>io.observe(el));
+/* start the auto demo cycle immediately (3D module loads async; spawnEvent guarded) */
+window.addEventListener('load',()=>setTimeout(()=>{if(!userTookControl)startDemo();},350));
 </script>
 
 <script type="module">
@@ -123,7 +208,15 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x8fb8d8);scene.f
 const camera=new THREE.PerspectiveCamera(42,2,.1,400);camera.position.set(7.2,2.7,8.2);
 const controls=new OrbitControls(camera,canvas);controls.target.set(0,1,0);controls.enableDamping=true;controls.dampingFactor=.06;
 controls.minDistance=6;controls.maxDistance=26;controls.maxPolarAngle=Math.PI*.52;controls.enablePan=false;
-window.setView=v=>{const p={front:[0,2.1,-11],side:[12.5,2.3,0],rear:[0,2.6,11],top:[0,16,.01]}[v];camera.position.set(...p);controls.target.set(0,1,0);};
+controls.autoRotate=true;controls.autoRotateSpeed=1.9; /* slow, clearly visible turntable */
+let idleTimer=null;
+controls.addEventListener('start',()=>{controls.autoRotate=false;clearTimeout(idleTimer);if(window.rsUserInteract)rsUserInteract();});
+controls.addEventListener('end',()=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>{controls.autoRotate=true;},4000);});
+canvas.addEventListener('touchstart',()=>{controls.autoRotate=false;if(window.rsUserInteract)rsUserInteract();},{passive:true});
+canvas.addEventListener('touchend',()=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>{controls.autoRotate=true;},4000);},{passive:true});
+window.setView=v=>{const p={front:[0,2.1,-11],side:[12.5,2.3,0],rear:[0,2.6,11],top:[0,16,.01]}[v];camera.position.set(...p);controls.target.set(0,1,0);
+ controls.autoRotate=false;if(window.rsUserInteract)rsUserInteract();
+ clearTimeout(idleTimer);idleTimer=setTimeout(()=>{controls.autoRotate=true;},4000);};
 scene.add(new THREE.HemisphereLight(0xcfe8ff,0x3a4a3a,1.15));
 const sun=new THREE.DirectionalLight(0xfff2d9,2.6);sun.position.set(18,26,12);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-16;sun.shadow.camera.right=16;sun.shadow.camera.top=16;sun.shadow.camera.bottom=-16;scene.add(sun);
@@ -248,8 +341,9 @@ function makeEvent(type){const g=new THREE.Group();
    new THREE.MeshStandardMaterial({color:0x6b7684,roughness:1}));
    const a=Math.random()*7;rock.position.set(Math.cos(a)*1.05,.04,Math.sin(a)*.68);rock.castShadow=true;g.add(rock);}}
  g.position.set(0,0,-62);scene.add(g);return g;}
-window.spawnEvent=type=>{if(type==='normal'){flashAlert('normal');predict('normal');return;}
- events.push({type,mesh:makeEvent(type),hit:false});};
+window.spawnEvent=(type,fromDemo)=>{if(type==='normal'){flashAlert('normal');predict('normal');return;}
+ const mesh=makeEvent(type);if(fromDemo)mesh.position.z=-28; /* hits in ~3s, inside the demo step */
+ events.push({type,mesh,hit:false});};
 /* sensor scope */
 const scope=document.getElementById('scope'),sctx=scope.getContext('2d');
 let accHist=new Array(220).fill(9.81),gyroHist=new Array(220).fill(0);
@@ -261,18 +355,18 @@ function drawScope(){const w=scope.width,h=scope.height;sctx.fillStyle='#050a12'
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 new ResizeObserver(resize).observe(stage);resize();
 let prev=performance.now(),phase=0,bounce=0,pitch=0,roll=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev)/1000);prev=now;
- const v=speedKmh/3.6; /* m/s */
- roadTex.offset.y+=v*dt/ (220/18);
- movers.forEach(m=>{m.position.z+=v*dt;if(m.position.z>112)m.position.z-=224;});
- wheels.forEach(w=>w.rotation.z-=v*dt/.485);
- if(auto&&now-lastEvent>4200){lastEvent=now;spawnEvent(Math.random()<.5?'bump':'pothole');}
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-prev)/1000,dt=Math.min(.05,rawDt);prev=now;
+ controls.autoRotateSpeed=1.9*Math.min(20,Math.max(.2,rawDt*60)); /* time-based: same turn speed at any FPS */
+ const v=speedKmh/3.6,dtMove=Math.min(rawDt,.25); /* m/s; dtMove keeps world speed real on janky phones */
+ roadTex.offset.y+=v*dtMove/(220/18);
+ movers.forEach(m=>{m.position.z+=v*dtMove;if(m.position.z>112)m.position.z-=224;});
+ wheels.forEach(w=>w.rotation.z-=v*dtMove/.485);
  let tB=0,tP=0,tR=0,accSpike=0,gyroSpike=0;
- for(let i=events.length-1;i>=0;i--){const ev=events[i];ev.mesh.position.z+=v*dt;const z=ev.mesh.position.z;
+ for(let i=events.length-1;i>=0;i--){const ev=events[i];ev.mesh.position.z+=v*dtMove;const z=ev.mesh.position.z;
   const lift=c=>Math.exp(-((z-c)**2)/(2*.85*.85));
   if(ev.type==='bump'){tB+=.17*Math.max(lift(1.52),lift(-1.52));tP+=.055*(lift(1.52)-lift(-1.52));accSpike+=3.1*Math.max(lift(1.52),lift(-1.52));gyroSpike+=.36*(lift(1.52)-lift(-1.52));}
   else{tB-=.13*lift(1.52)+.09*lift(-1.52);tP-=.07*(lift(1.52)-lift(-1.52));tR=.05*lift(1.52);accSpike+=-3.6*lift(2.1)+5.6*lift(1.1);gyroSpike-=.4*(lift(1.52)-lift(-1.52));}
-  if(!ev.hit&&Math.abs(z-1.52)<.5){ev.hit=true;flashAlert(ev.type);predict(ev.type);}
+  if(!ev.hit&&z>1.0){ev.hit=true;flashAlert(ev.type);predict(ev.type);} /* crossed front wheel: cannot be jumped over at low FPS */
   if(z>26){scene.remove(ev.mesh);events.splice(i,1);}}
  bounce+=(tB-bounce)*Math.min(1,dt*11);pitch+=(tP-pitch)*Math.min(1,dt*10);roll+=(tR-roll)*Math.min(1,dt*10);
  car.position.y=bounce;car.rotation.z=pitch;car.rotation.x=roll;
@@ -280,6 +374,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-prev
  const gyro=Math.sin(phase*.6)*.02+(Math.random()-.5)*.03+gyroSpike;
  accHist.push(acc);accHist.shift();gyroHist.push(gyro);gyroHist.shift();
  hudAcc.textContent=acc.toFixed(2);hudGyro.textContent=gyro.toFixed(2);
+ const ang=((controls.getAzimuthalAngle()*180/Math.PI)%360+360)%360;
+ hudAngle.textContent=Math.round(ang)+'°';
  drawScope();controls.update();renderer.render(scene,camera);}
-requestAnimationFrame(frame);predict('normal');
+requestAnimationFrame(frame);window.__rsReady=true;
 </script></body></html>
